@@ -1,4 +1,5 @@
 using MatchATician.Data;
+using MatchATician.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.AddScoped<IBallotRulesService, BallotRulesService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
