@@ -1,0 +1,23 @@
+﻿@model MatchATician.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+}
+<h2>Create your voter account</h2>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form asp-action="Register" method="post">
+    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+    <div>
+        <label asp-for="DisplayName"></label>
+        <input asp-for="DisplayName" />
+    </div>
+    <div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" />
+    </div>
+    <div>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" />
+    </div>
+    <button type="submit">Create Account</button>
+</form>
+<p><a asp-action="Login">Already have an account? Sign in</a></p>

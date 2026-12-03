@@ -1,0 +1,19 @@
+﻿@model MatchATician.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<h2>Sign in to Match-A-Tician</h2>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form asp-action="Login" method="post">
+    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+    <div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" />
+    </div>
+    <div>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" />
+    </div>
+    <button type="submit">Sign in</button>
+</form>
+<p><a asp-action="Register">Create an account</a></p>
