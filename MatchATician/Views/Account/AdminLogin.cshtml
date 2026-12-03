@@ -1,0 +1,17 @@
+﻿@model MatchATician.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Staff sign in";
+}
+<h2>Staff sign in</h2>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form asp-action="AdminLogin" method="post">
+    <div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" />
+    </div>
+    <div>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" />
+    </div>
+    <button type="submit">Sign in to Staff Console</button>
+</form>
