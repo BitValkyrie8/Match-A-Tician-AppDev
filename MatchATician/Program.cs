@@ -37,6 +37,7 @@ var app = builder.Build();
 
 // 2. Seed Voter & Admin roles and demo accounts on startup
 await IdentitySeeder.SeedAsync(app.Services);
+await SeedData.SeedAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
