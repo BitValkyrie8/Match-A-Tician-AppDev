@@ -1,0 +1,17 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace MatchATician.Models
+{
+    public class Promise
+    {
+        public int Id { get; set; }
+
+        public int CandidateId { get; set; }
+        public Candidate Candidate { get; set; } = null!;
+
+        [Required]
+        public string Description { get; set; } = string.Empty;
+
+        public PromiseStatus Status { get; set; } = PromiseStatus.Pending;
+    }
+}

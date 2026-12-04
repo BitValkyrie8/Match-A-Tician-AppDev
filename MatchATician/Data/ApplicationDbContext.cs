@@ -1,9 +1,36 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using MatchATician.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MatchATician.Data
 {
-    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext(options)
+    public class ApplicationDbContext : IdentityDbContext
     {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
+        public DbSet<Candidate> Candidates { get; set; }
+        public DbSet<Platform> Platforms { get; set; }
+        public DbSet<CandidatePlatform> CandidatePlatforms { get; set; }
+        public DbSet<Slate> Slates { get; set; }
+        public DbSet<SlatePick> SlatePicks { get; set; }
+        public DbSet<Promise> Promises { get; set; }
+        public DbSet<VoterFeedback> VoterFeedbacks { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            // Composite primary key for CandidatePlatform join table
+            builder.Entity<CandidatePlatform>()
+                .HasKey(cp => new { cp.CandidateId, cp.PlatformId });
+
+            // Unique index on SlateId + CandidateId so a user cannot pick the same candidate twice
+            builder.Entity<SlatePick>()
+                .HasIndex(sp => new { sp.SlateId, sp.CandidateId })
+                .IsUnique();
+        }
     }
 }
