@@ -13,5 +13,7 @@ namespace MatchATician.Models
         public string Description { get; set; } = string.Empty;
 
         public PromiseStatus Status { get; set; } = PromiseStatus.Pending;
+
+        public string? EvidenceUrl { get; set; }
     }
 }
