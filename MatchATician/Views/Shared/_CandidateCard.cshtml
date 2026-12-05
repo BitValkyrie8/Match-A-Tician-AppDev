@@ -1,0 +1,25 @@
+<template id="candidateCardTemplate">
+    <div class="col-12 col-sm-6 col-xl-4" data-candidate-card>
+        <article class="candidate-card">
+            <div class="candidate-card-top">
+                <div class="candidate-avatar" data-avatar aria-hidden="true">
+                    <img data-photo alt="" hidden />
+                    <span data-initials></span>
+                </div>
+                <div class="candidate-card-heading">
+                    <p class="eyebrow candidate-position mb-1" data-position></p>
+                    <h3 class="candidate-name" data-name></h3>
+                    <p class="candidate-party mb-0" data-party></p>
+                </div>
+            </div>
+            <p class="candidate-bio" data-bio></p>
+            <div class="candidate-platforms" data-platforms aria-label="Candidate platforms"></div>
+            <p class="candidate-match-count mb-3" data-match-count></p>
+            <div class="candidate-card-footer">
+                <button type="button" class="btn btn-outline-primary" data-profile-id>
+                    View profile
+                </button>
+            </div>
+        </article>
+    </div>
+</template>

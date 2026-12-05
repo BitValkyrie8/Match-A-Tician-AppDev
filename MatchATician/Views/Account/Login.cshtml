@@ -8,12 +8,14 @@
     <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
     <div>
         <label asp-for="Email"></label>
-        <input asp-for="Email" />
+        <input asp-for="Email" autocomplete="username" />
+        <span asp-validation-for="Email" class="text-danger"></span>
     </div>
     <div>
         <label asp-for="Password"></label>
-        <input asp-for="Password" />
+        <input asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="text-danger"></span>
     </div>
     <button type="submit">Sign in</button>
 </form>
-<p><a asp-action="Register">Create an account</a></p>
+<p><a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">Create an account</a></p>

@@ -1,63 +1,52 @@
-﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 
 namespace MatchATician.Data
 {
     public static class IdentitySeeder
     {
-        public static async Task SeedAsync(IServiceProvider services)
+        public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration)
         {
             using var scope = services.CreateScope();
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
 
-            // 1. Create Voter and Admin roles
-            string[] roles = { "Voter", "Admin" };
-            foreach (var role in roles)
+            foreach (var role in new[] { "Voter", "Admin" })
             {
-                if (!await roleManager.RoleExistsAsync(role))
+                if (await roleManager.RoleExistsAsync(role)) continue;
+
+                var roleResult = await roleManager.CreateAsync(new IdentityRole(role));
+                if (!roleResult.Succeeded)
                 {
-                    await roleManager.CreateAsync(new IdentityRole(role));
+                    throw new InvalidOperationException(
+                        $"Could not create the '{role}' role: {string.Join("; ", roleResult.Errors.Select(error => error.Description))}");
                 }
             }
 
-            // 2. Seed Demo Voter (from HTML blueprint)
-            await EnsureUserAsync(userManager, "alex.reyes@voter.ph", "Voter#12345", "Alex Reyes", "Voter");
-
-            // 3. Seed Demo Admin (from HTML blueprint)
-            await EnsureUserAsync(userManager, "admin@matchy.local", "Admin#12345", "Election Admin", "Admin");
-        }
-
-        private static async Task EnsureUserAsync(
-            UserManager<IdentityUser> userManager,
-            string email,
-            string password,
-            string displayName,
-            string role)
-        {
-            var user = await userManager.FindByEmailAsync(email);
-            if (user == null)
+            var adminEmail = configuration["AdminUser:Email"] ?? Environment.GetEnvironmentVariable("MATCHATICIAN_ADMIN_EMAIL");
+            var adminPassword = configuration["AdminUser:Password"] ?? Environment.GetEnvironmentVariable("MATCHATICIAN_ADMIN_PASSWORD");
+            if (string.IsNullOrWhiteSpace(adminEmail) && string.IsNullOrWhiteSpace(adminPassword)) return;
+            if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
             {
-                user = new IdentityUser
+                throw new InvalidOperationException("Configure both AdminUser:Email and AdminUser:Password to seed an admin account.");
+            }
+
+            var admin = await userManager.FindByEmailAsync(adminEmail);
+            if (admin == null)
+            {
+                admin = new IdentityUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };
+                var createResult = await userManager.CreateAsync(admin, adminPassword);
+                if (!createResult.Succeeded)
                 {
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true
-                };
-
-                var result = await userManager.CreateAsync(user, password);
-                if (!result.Succeeded) return;
+                    throw new InvalidOperationException(
+                        $"Could not create the configured admin account: {string.Join("; ", createResult.Errors.Select(error => error.Description))}");
+                }
             }
 
-            if (!await userManager.IsInRoleAsync(user, role))
+            if (!await userManager.IsInRoleAsync(admin, "Admin"))
             {
-                await userManager.AddToRoleAsync(user, role);
-            }
-
-            var claims = await userManager.GetClaimsAsync(user);
-            if (!claims.Any(c => c.Type == "DisplayName"))
-            {
-                await userManager.AddClaimAsync(user, new Claim("DisplayName", displayName));
+                var assignment = await userManager.AddToRoleAsync(admin, "Admin");
+                if (!assignment.Succeeded)
+                    throw new InvalidOperationException("Could not assign the Admin role to the configured admin account.");
             }
         }
     }
