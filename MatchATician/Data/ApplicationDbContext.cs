@@ -18,6 +18,7 @@ namespace MatchATician.Data
         public DbSet<SlatePick> SlatePicks { get; set; }
         public DbSet<Promise> Promises { get; set; }
         public DbSet<VoterFeedback> VoterFeedbacks { get; set; }
+        public DbSet<SystemSetting> SystemSettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

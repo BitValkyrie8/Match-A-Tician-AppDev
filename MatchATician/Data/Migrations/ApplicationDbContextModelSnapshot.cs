@@ -113,6 +113,9 @@ namespace MatchATician.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("EvidenceUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -169,6 +172,20 @@ namespace MatchATician.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("SlatePicks");
+                });
+
+            modelBuilder.Entity("MatchATician.Models.SystemSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("SystemSettings");
                 });
 
             modelBuilder.Entity("MatchATician.Models.VoterFeedback", b =>
