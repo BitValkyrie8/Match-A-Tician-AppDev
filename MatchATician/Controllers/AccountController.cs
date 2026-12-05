@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using MatchATician.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MatchATician.Controllers
@@ -18,6 +19,7 @@ namespace MatchATician.Controllers
             _signInManager = signInManager;
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -25,6 +27,7 @@ namespace MatchATician.Controllers
             return View();
         }
 
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
@@ -32,17 +35,20 @@ namespace MatchATician.Controllers
             ViewData["ReturnUrl"] = returnUrl;
             if (!ModelState.IsValid) return View(model);
 
-            var user = await _userManager.FindByEmailAsync(model.Email.Trim());
-            if (user == null || !await _userManager.IsInRoleAsync(user, "Voter"))
+            var login = model.Email.Trim();
+            var user = login.Contains('@')
+                ? await _userManager.FindByEmailAsync(login)
+                : await _userManager.FindByNameAsync(login);
+            if (user == null)
             {
-                ModelState.AddModelError(string.Empty, "Invalid email or password.");
+                ModelState.AddModelError(string.Empty, "Invalid username/email or password.");
                 return View(model);
             }
 
-            var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: false);
+            var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: true);
             if (!result.Succeeded)
             {
-                ModelState.AddModelError(string.Empty, "Invalid email or password.");
+                ModelState.AddModelError(string.Empty, "Invalid username/email or password.");
                 return View(model);
             }
 
@@ -52,6 +58,7 @@ namespace MatchATician.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult Register(string? returnUrl = null)
         {
@@ -59,6 +66,7 @@ namespace MatchATician.Controllers
             return View();
         }
 
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl = null)
@@ -67,7 +75,7 @@ namespace MatchATician.Controllers
             if (!ModelState.IsValid) return View(model);
 
             var email = model.Email.Trim();
-            var user = new IdentityUser { UserName = email, Email = email, EmailConfirmed = true };
+            var user = new IdentityUser { UserName = model.UserName.Trim(), Email = email, EmailConfirmed = true };
             var result = await _userManager.CreateAsync(user, model.Password);
 
             if (!result.Succeeded)
@@ -77,8 +85,23 @@ namespace MatchATician.Controllers
                 return View(model);
             }
 
-            await _userManager.AddToRoleAsync(user, "Voter");
-            await _userManager.AddClaimAsync(user, new Claim("DisplayName", model.DisplayName.Trim()));
+            var roleResult = await _userManager.AddToRoleAsync(user, "Voter");
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+                foreach (var error in roleResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+                return View(model);
+            }
+
+            var claimResult = await _userManager.AddClaimAsync(user, new Claim("DisplayName", model.DisplayName.Trim()));
+            if (!claimResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+                foreach (var error in claimResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+                return View(model);
+            }
             await _signInManager.SignInAsync(user, isPersistent: false);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
@@ -87,12 +110,14 @@ namespace MatchATician.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult AdminLogin()
         {
             return View();
         }
 
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AdminLogin(LoginViewModel model)
@@ -106,7 +131,7 @@ namespace MatchATician.Controllers
                 return View(model);
             }
 
-            var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: false);
+            var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: true);
             if (!result.Succeeded)
             {
                 ModelState.AddModelError(string.Empty, "Invalid credentials.");
@@ -116,6 +141,7 @@ namespace MatchATician.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
@@ -124,6 +150,7 @@ namespace MatchATician.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult AccessDenied()
         {

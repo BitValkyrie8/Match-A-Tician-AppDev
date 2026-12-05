@@ -2,6 +2,7 @@
 using MatchATician.Data;
 using MatchATician.Models;
 using MatchATician.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,10 @@ namespace MatchATician.Controllers
         [HttpGet("deck")]
         public async Task<IActionResult> GetDeck(
             [FromQuery] string? position = null,
-            [FromQuery] bool includePassed = false)
+            [FromQuery] bool includePassed = false,
+            [FromQuery] string? search = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] List<string>? platforms = null)
         {
             var userId = _userManager.GetUserId(User);
             var passedIds = GetPassedIdsFromSession();
@@ -57,30 +61,51 @@ namespace MatchATician.Controllers
                 query = query.Where(c => c.Position == parsedPosition);
             }
 
-            var allMatchingCandidates = await query
-                .OrderBy(c => c.Position)
-                .ThenBy(c => c.FullName)
-                .ToListAsync();
+            var allMatchingCandidates = await query.ToListAsync();
+            var normalizedSearch = search?.Trim();
+            var selectedPlatforms = (platforms ?? new List<string>())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var filteredCandidates = allMatchingCandidates
+                .Where(candidate => string.IsNullOrWhiteSpace(normalizedSearch) ||
+                    candidate.FullName.Contains(normalizedSearch, StringComparison.OrdinalIgnoreCase))
+                .Where(candidate => !pickedCandidateIds.Contains(candidate.Id))
+                .Where(candidate => includePassed || !passedIds.Contains(candidate.Id))
+                .Select(candidate => new
+                {
+                    Candidate = candidate,
+                    PlatformMatchCount = selectedPlatforms.Count == 0
+                        ? candidate.CandidatePlatforms.Count
+                        : candidate.CandidatePlatforms.Count(cp => selectedPlatforms.Contains(cp.Platform.Name))
+                });
+
+            var sortedCandidates = string.Equals(sortBy, "platform", StringComparison.OrdinalIgnoreCase)
+                ? filteredCandidates.OrderByDescending(item => item.PlatformMatchCount)
+                    .ThenBy(item => item.Candidate.FullName, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(item => item.Candidate.Id)
+                : filteredCandidates.OrderBy(item => item.Candidate.FullName, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(item => item.Candidate.Id);
 
             int totalCount = await _db.Candidates.CountAsync(c => !c.IsDeleted);
 
-            var deckCandidates = allMatchingCandidates
-                .Where(c => !pickedCandidateIds.Contains(c.Id))
-                .Where(c => includePassed || !passedIds.Contains(c.Id))
-                .Select(c => new DeckCandidateDto
+            var deckCandidates = sortedCandidates
+                .Select(item => new DeckCandidateDto
                 {
-                    Id = c.Id,
-                    Name = c.FullName,
-                    Position = c.Position.ToString(),
-                    Party = string.IsNullOrWhiteSpace(c.Party) ? "Independent" : c.Party,
-                    Bio = c.Bio ?? string.Empty,
-                    PhotoUrl = c.PhotoUrl ?? string.Empty,
-                    Platforms = c.CandidatePlatforms
+                    Id = item.Candidate.Id,
+                    Name = item.Candidate.FullName,
+                    Position = item.Candidate.Position.ToString(),
+                    Party = string.IsNullOrWhiteSpace(item.Candidate.Party) ? "Independent" : item.Candidate.Party,
+                    Bio = item.Candidate.Bio ?? string.Empty,
+                    PhotoUrl = item.Candidate.PhotoUrl ?? string.Empty,
+                    Platforms = item.Candidate.CandidatePlatforms
                         .Select(cp => cp.Platform.Name)
                         .OrderBy(name => name)
                         .ToList(),
-                    IntegrityShort = string.IsNullOrWhiteSpace(c.IntegrityStatus) ? "Unverified" : c.IntegrityStatus,
-                    IntegritySourceUrl = c.IntegritySourceUrl
+                    IntegrityShort = string.IsNullOrWhiteSpace(item.Candidate.IntegrityStatus) ? "Unverified" : item.Candidate.IntegrityStatus,
+                    IntegritySourceUrl = item.Candidate.IntegritySourceUrl,
+                    PlatformMatchCount = item.PlatformMatchCount
                 })
                 .ToList();
 
@@ -92,12 +117,58 @@ namespace MatchATician.Controllers
                 slots = new { pres = slots.Pres, vp = slots.Vp, sen = slots.Sen },
                 reviewedCount,
                 totalCount,
+                resultCount = deckCandidates.Count,
                 passedCount = passedIds.Count,
+                sortBy = string.Equals(sortBy, "platform", StringComparison.OrdinalIgnoreCase) ? "platform" : "name",
                 candidates = deckCandidates
             });
         }
 
+        // GET /api/candidates/{id} returns the public details used by the profile modal.
+        [HttpGet("candidates/{id:int}")]
+        public async Task<IActionResult> GetCandidateProfile(int id)
+        {
+            var candidate = await _db.Candidates
+                .AsNoTracking()
+                .Where(c => c.Id == id && !c.IsDeleted)
+                .Include(c => c.CandidatePlatforms)
+                    .ThenInclude(cp => cp.Platform)
+                .Include(c => c.Promises)
+                .FirstOrDefaultAsync();
+
+            if (candidate == null) return NotFound();
+
+            var profile = new CandidateProfileDto
+            {
+                Id = candidate.Id,
+                Name = candidate.FullName,
+                Position = candidate.Position.ToString(),
+                Party = string.IsNullOrWhiteSpace(candidate.Party) ? "Independent" : candidate.Party,
+                Bio = candidate.Bio ?? string.Empty,
+                PhotoUrl = candidate.PhotoUrl ?? string.Empty,
+                Platforms = candidate.CandidatePlatforms
+                    .Select(cp => cp.Platform.Name)
+                    .OrderBy(name => name)
+                    .ToList(),
+                IntegrityStatus = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
+                IntegritySourceUrl = candidate.IntegritySourceUrl,
+                VerifiedOn = candidate.VerifiedOn,
+                Promises = candidate.Promises
+                    .OrderBy(promise => promise.Id)
+                    .Select(promise => new CandidatePromiseDto
+                    {
+                        Description = promise.Description,
+                        Status = promise.Status.ToString(),
+                        EvidenceUrl = promise.EvidenceUrl
+                    })
+                    .ToList()
+            };
+
+            return Ok(profile);
+        }
+
         // POST /api/deck/decision
+        [Authorize(Roles = "Voter,Admin")]
         [HttpPost("deck/decision")]
         public async Task<IActionResult> RecordDecision([FromBody] DeckDecisionRequest request)
         {
@@ -241,6 +312,7 @@ namespace MatchATician.Controllers
         }
 
         // GET /api/ballot
+        [Authorize(Roles = "Voter,Admin")]
         [HttpGet("ballot")]
         public async Task<IActionResult> GetBallot()
         {
@@ -274,6 +346,7 @@ namespace MatchATician.Controllers
         }
 
         // DELETE /api/ballot/picks/{candidateId}
+        [Authorize(Roles = "Voter,Admin")]
         [HttpDelete("ballot/picks/{candidateId:int}")]
         [HttpPost("ballot/picks/{candidateId:int}/remove")]
         public async Task<IActionResult> RemovePick(int candidateId)

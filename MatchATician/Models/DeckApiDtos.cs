@@ -24,6 +24,29 @@ namespace MatchATician.Models
         public List<string> Platforms { get; set; } = new();
         public string IntegrityShort { get; set; } = string.Empty;
         public string? IntegritySourceUrl { get; set; }
+        public int PlatformMatchCount { get; set; }
+    }
+
+    public class CandidateProfileDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Position { get; set; } = string.Empty;
+        public string Party { get; set; } = string.Empty;
+        public string Bio { get; set; } = string.Empty;
+        public string PhotoUrl { get; set; } = string.Empty;
+        public List<string> Platforms { get; set; } = new();
+        public string IntegrityStatus { get; set; } = string.Empty;
+        public string? IntegritySourceUrl { get; set; }
+        public DateTime? VerifiedOn { get; set; }
+        public List<CandidatePromiseDto> Promises { get; set; } = new();
+    }
+
+    public class CandidatePromiseDto
+    {
+        public string Description { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public string? EvidenceUrl { get; set; }
     }
 
     public class ExistingPickDto
