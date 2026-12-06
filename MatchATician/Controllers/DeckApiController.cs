@@ -14,6 +14,7 @@ namespace MatchATician.Controllers
     public class DeckApiController : ControllerBase
     {
         private const string PassedSessionKey = "Deck_PassedCandidateIds";
+        private const string HistorySessionKey = "Deck_DecisionHistory";
 
         private readonly ApplicationDbContext _db;
         private readonly UserManager<IdentityUser> _userManager;
@@ -40,6 +41,7 @@ namespace MatchATician.Controllers
         {
             var userId = _userManager.GetUserId(User);
             var passedIds = GetPassedIdsFromSession();
+            var history = GetHistoryFromSession();
 
             var slate = userId != null ? await GetUserSlateAsync(userId, createIfMissing: false) : null;
             var currentPicks = slate?.SlatePicks.ToList() ?? new List<SlatePick>();
@@ -91,22 +93,7 @@ namespace MatchATician.Controllers
             int totalCount = await _db.Candidates.CountAsync(c => !c.IsDeleted);
 
             var deckCandidates = sortedCandidates
-                .Select(item => new DeckCandidateDto
-                {
-                    Id = item.Candidate.Id,
-                    Name = item.Candidate.FullName,
-                    Position = item.Candidate.Position.ToString(),
-                    Party = string.IsNullOrWhiteSpace(item.Candidate.Party) ? "Independent" : item.Candidate.Party,
-                    Bio = item.Candidate.Bio ?? string.Empty,
-                    PhotoUrl = item.Candidate.PhotoUrl ?? string.Empty,
-                    Platforms = item.Candidate.CandidatePlatforms
-                        .Select(cp => cp.Platform.Name)
-                        .OrderBy(name => name)
-                        .ToList(),
-                    IntegrityShort = string.IsNullOrWhiteSpace(item.Candidate.IntegrityStatus) ? "Unverified" : item.Candidate.IntegrityStatus,
-                    IntegritySourceUrl = item.Candidate.IntegritySourceUrl,
-                    PlatformMatchCount = item.PlatformMatchCount
-                })
+                .Select(item => MapToDeckCandidateDto(item.Candidate, item.PlatformMatchCount))
                 .ToList();
 
             int reviewedCount = pickedCandidateIds.Count + passedIds.Count(id => !pickedCandidateIds.Contains(id));
@@ -119,8 +106,49 @@ namespace MatchATician.Controllers
                 totalCount,
                 resultCount = deckCandidates.Count,
                 passedCount = passedIds.Count,
+                canUndo = history.Count > 0,
                 sortBy = string.Equals(sortBy, "platform", StringComparison.OrdinalIgnoreCase) ? "platform" : "name",
                 candidates = deckCandidates
+            });
+        }
+
+        // GET /api/deck/passed?position=All|President|VicePresident|Senator
+        [HttpGet("deck/passed")]
+        public async Task<IActionResult> GetPassedCandidates([FromQuery] string? position = null)
+        {
+            var userId = _userManager.GetUserId(User);
+            var passedIds = GetPassedIdsFromSession();
+
+            var slate = userId != null ? await GetUserSlateAsync(userId, createIfMissing: false) : null;
+            var pickedIds = slate?.SlatePicks.Select(p => p.CandidateId).ToHashSet() ?? new HashSet<int>();
+
+            var query = _db.Candidates
+                .AsNoTracking()
+                .Where(c => !c.IsDeleted && passedIds.Contains(c.Id) && !pickedIds.Contains(c.Id))
+                .Include(c => c.CandidatePlatforms)
+                    .ThenInclude(cp => cp.Platform)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(position) &&
+                !position.Equals("All", StringComparison.OrdinalIgnoreCase) &&
+                Enum.TryParse<Position>(position, ignoreCase: true, out var parsedPosition))
+            {
+                query = query.Where(c => c.Position == parsedPosition);
+            }
+
+            var passedCandidates = await query
+                .OrderBy(c => c.FullName)
+                .ThenBy(c => c.Id)
+                .ToListAsync();
+
+            var dtos = passedCandidates
+                .Select(c => MapToDeckCandidateDto(c, c.CandidatePlatforms.Count))
+                .ToList();
+
+            return Ok(new
+            {
+                passedCount = passedIds.Count(id => !pickedIds.Contains(id)),
+                candidates = dtos
             });
         }
 
@@ -192,12 +220,21 @@ namespace MatchATician.Controllers
 
             var decision = request.Decision.Trim();
             var passedIds = GetPassedIdsFromSession();
+            var history = GetHistoryFromSession();
             var slate = await GetUserSlateAsync(userId, createIfMissing: true);
 
             if (decision.Equals("Pass", StringComparison.OrdinalIgnoreCase))
             {
                 passedIds.Add(candidate.Id);
                 SavePassedIdsToSession(passedIds);
+
+                history.Add(new DeckHistoryItem
+                {
+                    CandidateId = candidate.Id,
+                    CandidateName = candidate.FullName,
+                    Decision = "Pass"
+                });
+                SaveHistoryToSession(history);
 
                 var slotsAfterPass = _ballotRules.GetSlotCounts(ToBallotPickItems(slate!.SlatePicks));
                 int pickedCount = slate.SlatePicks.Count;
@@ -206,8 +243,9 @@ namespace MatchATician.Controllers
                 {
                     decision = "Pass",
                     slots = new { pres = slotsAfterPass.Pres, vp = slotsAfterPass.Vp, sen = slotsAfterPass.Sen },
-                    reviewedCount = pickedCount + passedIds.Count,
-                    passedCount = passedIds.Count
+                    reviewedCount = pickedCount + passedIds.Count(id => !slate.SlatePicks.Any(p => p.CandidateId == id)),
+                    passedCount = passedIds.Count,
+                    canUndo = history.Count > 0
                 });
             }
 
@@ -259,6 +297,8 @@ namespace MatchATician.Controllers
                 return BadRequest(new { message = evaluation.ErrorMessage ?? "Unable to add candidate to ballot." });
             }
 
+            int? replacedCandidateId = null;
+
             // If replacing an existing pick in a full slot, remove the old one first
             if (request.ReplaceCandidateId.HasValue)
             {
@@ -267,6 +307,7 @@ namespace MatchATician.Controllers
 
                 if (pickToRemove != null)
                 {
+                    replacedCandidateId = pickToRemove.CandidateId;
                     _db.SlatePicks.Remove(pickToRemove);
                     slate.SlatePicks.Remove(pickToRemove);
                 }
@@ -290,6 +331,15 @@ namespace MatchATician.Controllers
 
             await _db.SaveChangesAsync();
 
+            history.Add(new DeckHistoryItem
+            {
+                CandidateId = candidate.Id,
+                CandidateName = candidate.FullName,
+                Decision = "Match",
+                ReplacedCandidateId = replacedCandidateId
+            });
+            SaveHistoryToSession(history);
+
             var updatedSlots = _ballotRules.GetSlotCounts(ToBallotPickItems(slate.SlatePicks));
             int totalPicked = slate.SlatePicks.Count;
 
@@ -298,8 +348,128 @@ namespace MatchATician.Controllers
                 decision = "Match",
                 matched = true,
                 slots = new { pres = updatedSlots.Pres, vp = updatedSlots.Vp, sen = updatedSlots.Sen },
-                reviewedCount = totalPicked + passedIds.Count,
-                passedCount = passedIds.Count
+                reviewedCount = totalPicked + passedIds.Count(id => !slate.SlatePicks.Any(p => p.CandidateId == id)),
+                passedCount = passedIds.Count,
+                canUndo = history.Count > 0
+            });
+        }
+
+        // POST /api/deck/undo
+        [Authorize(Roles = "Voter,Admin")]
+        [HttpPost("deck/undo")]
+        public async Task<IActionResult> UndoLastDecision()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (userId == null)
+            {
+                return Unauthorized(new
+                {
+                    requiresLogin = true,
+                    message = "Please sign in to undo deck decisions."
+                });
+            }
+
+            var history = GetHistoryFromSession();
+            if (history.Count == 0)
+            {
+                return BadRequest(new { message = "No recent decision to undo." });
+            }
+
+            var last = history[^1];
+            history.RemoveAt(history.Count - 1);
+
+            var passedIds = GetPassedIdsFromSession();
+            passedIds.Remove(last.CandidateId);
+            SavePassedIdsToSession(passedIds);
+
+            var slate = await GetUserSlateAsync(userId, createIfMissing: false);
+
+            if (last.Decision.Equals("Match", StringComparison.OrdinalIgnoreCase) && slate != null)
+            {
+                var pickToRemove = slate.SlatePicks
+                    .FirstOrDefault(sp => sp.CandidateId == last.CandidateId);
+
+                if (pickToRemove != null)
+                {
+                    _db.SlatePicks.Remove(pickToRemove);
+                    slate.SlatePicks.Remove(pickToRemove);
+                }
+
+                if (last.ReplacedCandidateId.HasValue &&
+                    !slate.SlatePicks.Any(sp => sp.CandidateId == last.ReplacedCandidateId.Value))
+                {
+                    var restoredCandidate = await _db.Candidates
+                        .FirstOrDefaultAsync(c => c.Id == last.ReplacedCandidateId.Value && !c.IsDeleted);
+
+                    if (restoredCandidate != null)
+                    {
+                        var restoredPick = new SlatePick
+                        {
+                            SlateId = slate.Id,
+                            CandidateId = restoredCandidate.Id,
+                            Candidate = restoredCandidate
+                        };
+                        _db.SlatePicks.Add(restoredPick);
+                        slate.SlatePicks.Add(restoredPick);
+                    }
+                }
+
+                await _db.SaveChangesAsync();
+            }
+
+            SaveHistoryToSession(history);
+
+            var currentPicks = slate?.SlatePicks.ToList() ?? new List<SlatePick>();
+            var updatedSlots = _ballotRules.GetSlotCounts(ToBallotPickItems(currentPicks));
+            int totalPicked = currentPicks.Count;
+
+            return Ok(new
+            {
+                undone = true,
+                candidateId = last.CandidateId,
+                candidateName = last.CandidateName,
+                decision = last.Decision,
+                slots = new { pres = updatedSlots.Pres, vp = updatedSlots.Vp, sen = updatedSlots.Sen },
+                reviewedCount = totalPicked + passedIds.Count(id => !currentPicks.Any(p => p.CandidateId == id)),
+                passedCount = passedIds.Count,
+                canUndo = history.Count > 0
+            });
+        }
+
+        // POST /api/deck/restore/{candidateId}
+        [HttpPost("deck/restore/{candidateId:int}")]
+        [HttpPost("deck/passed/{candidateId:int}/restore")]
+        public async Task<IActionResult> RestorePassedCandidate(int candidateId)
+        {
+            var passedIds = GetPassedIdsFromSession();
+            bool wasPassed = passedIds.Remove(candidateId);
+            if (wasPassed)
+            {
+                SavePassedIdsToSession(passedIds);
+            }
+
+            var history = GetHistoryFromSession();
+            int removedHistory = history.RemoveAll(h =>
+                h.CandidateId == candidateId &&
+                h.Decision.Equals("Pass", StringComparison.OrdinalIgnoreCase));
+            if (removedHistory > 0)
+            {
+                SaveHistoryToSession(history);
+            }
+
+            var userId = _userManager.GetUserId(User);
+            var slate = userId != null ? await GetUserSlateAsync(userId, createIfMissing: false) : null;
+            var currentPicks = slate?.SlatePicks.ToList() ?? new List<SlatePick>();
+            var slots = _ballotRules.GetSlotCounts(ToBallotPickItems(currentPicks));
+
+            return Ok(new
+            {
+                restored = true,
+                candidateId,
+                slots = new { pres = slots.Pres, vp = slots.Vp, sen = slots.Sen },
+                reviewedCount = currentPicks.Count + passedIds.Count(id => !currentPicks.Any(p => p.CandidateId == id)),
+                passedCount = passedIds.Count,
+                canUndo = history.Count > 0
             });
         }
 
@@ -308,7 +478,20 @@ namespace MatchATician.Controllers
         public IActionResult ResetPasses()
         {
             HttpContext.Session.Remove(PassedSessionKey);
-            return Ok(new { reset = true, passedCount = 0 });
+
+            var history = GetHistoryFromSession();
+            int removed = history.RemoveAll(h => h.Decision.Equals("Pass", StringComparison.OrdinalIgnoreCase));
+            if (removed > 0)
+            {
+                SaveHistoryToSession(history);
+            }
+
+            return Ok(new
+            {
+                reset = true,
+                passedCount = 0,
+                canUndo = history.Count > 0
+            });
         }
 
         // GET /api/ballot
@@ -405,6 +588,26 @@ namespace MatchATician.Controllers
             return slate;
         }
 
+        private static DeckCandidateDto MapToDeckCandidateDto(Candidate candidate, int platformMatchCount)
+        {
+            return new DeckCandidateDto
+            {
+                Id = candidate.Id,
+                Name = candidate.FullName,
+                Position = candidate.Position.ToString(),
+                Party = string.IsNullOrWhiteSpace(candidate.Party) ? "Independent" : candidate.Party,
+                Bio = candidate.Bio ?? string.Empty,
+                PhotoUrl = candidate.PhotoUrl ?? string.Empty,
+                Platforms = candidate.CandidatePlatforms
+                    .Select(cp => cp.Platform.Name)
+                    .OrderBy(name => name)
+                    .ToList(),
+                IntegrityShort = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
+                IntegritySourceUrl = candidate.IntegritySourceUrl,
+                PlatformMatchCount = platformMatchCount
+            };
+        }
+
         private static BallotPosition MapToBallotPosition(Position position) => position switch
         {
             Position.President => BallotPosition.President,
@@ -434,6 +637,26 @@ namespace MatchATician.Controllers
         private void SavePassedIdsToSession(HashSet<int> passedIds)
         {
             HttpContext.Session.SetString(PassedSessionKey, JsonSerializer.Serialize(passedIds));
+        }
+
+        private List<DeckHistoryItem> GetHistoryFromSession()
+        {
+            var json = HttpContext.Session.GetString(HistorySessionKey);
+            if (string.IsNullOrEmpty(json)) return new List<DeckHistoryItem>();
+            return JsonSerializer.Deserialize<List<DeckHistoryItem>>(json) ?? new List<DeckHistoryItem>();
+        }
+
+        private void SaveHistoryToSession(List<DeckHistoryItem> history)
+        {
+            HttpContext.Session.SetString(HistorySessionKey, JsonSerializer.Serialize(history));
+        }
+
+        private sealed class DeckHistoryItem
+        {
+            public int CandidateId { get; set; }
+            public string CandidateName { get; set; } = string.Empty;
+            public string Decision { get; set; } = string.Empty;
+            public int? ReplacedCandidateId { get; set; }
         }
     }
 }
