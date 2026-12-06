@@ -1,0 +1,200 @@
+﻿@model MatchATician.Models.AccountabilityDashboardViewModel
+@{
+    ViewData["Title"] = "Post-Election Accountability";
+    var statusOptions = new[]
+    {
+        ("All", "All Promises"),
+        ("Pending", "Pending"),
+        ("InProgress", "In Progress"),
+        ("Fulfilled", "Fulfilled")
+    };
+}
+
+<section class="accountability-page container py-4" aria-labelledby="accountability-title">
+    <div class="mb-4">
+        <p class="text-uppercase small fw-semibold text-muted mb-1">Post-Election Promise Tracker</p>
+        <h1 id="accountability-title" class="h2 mb-2">Accountability Dashboard</h1>
+        <p class="text-muted mb-0">
+            Track campaign promises made by elected officials, monitor progress, and review public verification evidence.
+        </p>
+    </div>
+
+    @if (!Model.IsAccountabilityModeActive)
+    {
+        <div class="alert alert-info border shadow-sm" role="status">
+            <h2 class="h5 alert-heading mb-1">Post-Election Accountability Mode is Not Active Yet</h2>
+            <p class="mb-2">
+                Once election winners are proclaimed and an administrator activates Accountability Mode, elected officials and their campaign promise statuses will appear here.
+            </p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm">
+                Explore Candidates
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Summary Metrics -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="small text-muted">Elected Officials</div>
+                        <div class="h3 mb-0">@Model.TotalWinnersCount</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="small text-muted">Total Promises</div>
+                        <div class="h3 mb-0">@Model.TotalPromisesCount</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="small text-muted">Fulfilled</div>
+                        <div class="h3 text-success mb-0">@Model.FulfilledCount</div>
+                        <div class="small text-muted">@Model.FulfillmentRatePercent% completion</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="small text-muted">In Progress / Pending</div>
+                        <div class="h3 mb-0">@Model.InProgressCount <span class="fs-6 text-muted">/ @Model.PendingCount</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Filter Pills & Search Form -->
+        <form method="get" asp-controller="Accountability" asp-action="Index" class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter promises by status">
+                    @foreach (var (value, label) in statusOptions)
+                    {
+                        bool isActive = string.Equals(Model.SelectedStatus, value, StringComparison.OrdinalIgnoreCase);
+                        <a asp-controller="Accountability"
+                           asp-action="Index"
+                           asp-route-status="@value"
+                           asp-route-position="@Model.SelectedPosition"
+                           asp-route-search="@Model.SearchQuery"
+                           class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")">
+                            @label
+                        </a>
+                    }
+                </div>
+
+                <div class="row g-2 align-items-end">
+                    <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                    <div class="col-12 col-md-5">
+                        <label for="accountabilitySearch" class="form-label small mb-1">Search official or party</label>
+                        <input id="accountabilitySearch"
+                               name="search"
+                               type="search"
+                               value="@Model.SearchQuery"
+                               class="form-control form-control-sm"
+                               placeholder="Enter name or party" />
+                    </div>
+                    <div class="col-7 col-md-4">
+                        <label for="accountabilityPosition" class="form-label small mb-1">Position</label>
+                        <select id="accountabilityPosition" name="position" class="form-select form-select-sm">
+                            <option value="All" selected="@(Model.SelectedPosition == "All")">All positions</option>
+                            <option value="President" selected="@(Model.SelectedPosition == "President")">President</option>
+                            <option value="VicePresident" selected="@(Model.SelectedPosition == "VicePresident")">Vice President</option>
+                            <option value="Senator" selected="@(Model.SelectedPosition == "Senator")">Senator</option>
+                        </select>
+                    </div>
+                    <div class="col-5 col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+                        <a asp-controller="Accountability" asp-action="Index" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Candidate Groups -->
+        @if (Model.CandidateGroups.Count == 0)
+        {
+            <div class="alert alert-light border" role="status">
+                <strong>No matching officials or promises found.</strong>
+                Try clearing your filters or verify that winning candidates have been marked in the Admin dashboard.
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-4">
+                @foreach (var group in Model.CandidateGroups)
+                {
+                    <article class="card shadow-sm">
+                        <header class="card-header bg-light py-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <h2 class="h5 mb-0">@group.FullName</h2>
+                                        <span class="badge bg-dark">@group.PositionLabel</span>
+                                        <span class="badge bg-secondary-subtle text-dark border">@group.Party</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Integrity: @group.IntegrityStatus
+                                        @if (!string.IsNullOrWhiteSpace(group.IntegritySourceUrl))
+                                        {
+                                            <span>
+                                                &middot; <a href="@group.IntegritySourceUrl" target="_blank" rel="noopener noreferrer">Source</a>
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1 small">
+                                    <span class="badge bg-success">@group.FulfilledCount Fulfilled</span>
+                                    <span class="badge bg-warning text-dark">@group.InProgressCount In Progress</span>
+                                    <span class="badge bg-secondary">@group.PendingCount Pending</span>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="card-body">
+                            @if (group.Promises.Count == 0)
+                            {
+                                <p class="text-muted fst-italic small mb-0">No campaign promises recorded for this official yet.</p>
+                            }
+                            else
+                            {
+                                <ul class="list-group list-group-flush">
+                                    @foreach (var promise in group.Promises)
+                                    {
+                                        <li class="list-group-item px-0 py-3">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                <div class="pe-2">
+                                                    <p class="mb-1 fw-medium">@promise.Description</p>
+                                                    @if (!string.IsNullOrWhiteSpace(promise.EvidenceUrl))
+                                                    {
+                                                        <a href="@promise.EvidenceUrl"
+                                                           target="_blank"
+                                                           rel="noopener noreferrer"
+                                                           class="small">
+                                                            View Verification Evidence &nearr;
+                                                        </a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="small text-muted">No evidence link attached yet.</span>
+                                                    }
+                                                </div>
+                                                <span class="badge @promise.BadgeCssClass">@promise.StatusLabel</span>
+                                            </div>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+</section>
