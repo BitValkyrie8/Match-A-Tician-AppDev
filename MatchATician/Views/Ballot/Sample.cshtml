@@ -1,0 +1,106 @@
+﻿@model MatchATician.Models.SampleBallotViewModel
+@{
+    ViewData["Title"] = "Sample Ballot";
+}
+
+<section class="sample-ballot-page container py-4" aria-labelledby="sample-ballot-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none no-print">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            &larr; Back to Candidates
+        </a>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                Print / Save as PDF
+            </button>
+        </div>
+    </div>
+
+    <article class="sample-ballot-sheet card shadow-sm border-2">
+        <header class="card-header bg-light border-bottom py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <p class="text-uppercase small fw-semibold text-muted mb-1">MatchATician Personal Kodigo</p>
+                    <h1 id="sample-ballot-title" class="h3 mb-1">@Model.SlateTitle</h1>
+                    <p class="small text-muted mb-0">
+                        Prepared for <strong>@Model.VoterName</strong> &middot; Generated @Model.GeneratedAt.ToString("MMM dd, yyyy h:mm tt")
+                    </p>
+                </div>
+                <div class="text-md-end">
+                    <span class="badge @(Model.IsFullBallot ? "bg-success" : "bg-secondary") fs-6">
+                        @Model.TotalPicked / @Model.TotalCapacity Slots Filled
+                    </span>
+                    <div class="small text-muted mt-1">
+                        Pres: @Model.PresidentCount/@Model.PresidentMax &middot;
+                        VP: @Model.VicePresidentCount/@Model.VicePresidentMax &middot;
+                        Sen: @Model.SenatorCount/@Model.SenatorMax
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="card-body">
+            @if (!Model.HasAnyPicks)
+            {
+                <div class="alert alert-info mb-3" role="status">
+                    <strong>Your sample ballot is currently empty.</strong>
+                    Match with candidates first to populate your printable ballot guide.
+                </div>
+            }
+
+            @foreach (var ballotSection in Model.Sections)
+            {
+                <section class="sample-ballot-section mb-4" aria-labelledby="section-@ballotSection.Position">
+                    <div class="d-flex justify-content-between align-items-baseline border-bottom pb-2 mb-3">
+                        <div>
+                            <h2 id="section-@ballotSection.Position" class="h5 mb-0">@ballotSection.Heading</h2>
+                            <span class="small text-muted">@ballotSection.Instruction</span>
+                        </div>
+                        <span class="badge bg-light text-dark border">
+                            @ballotSection.SelectedCount / @ballotSection.MaxAllowed Selected
+                        </span>
+                    </div>
+
+                    @if (ballotSection.Picks.Count == 0)
+                    {
+                        <p class="text-muted fst-italic small mb-2">No candidate selected for @ballotSection.Heading.</p>
+                    }
+                    else
+                    {
+                        <ol class="list-group list-group-flush sample-ballot-list">
+                            @foreach (var pick in ballotSection.Picks)
+                            {
+                                <li class="list-group-item px-0 py-2 sample-ballot-item">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <span class="fw-bold me-1">@pick.SlotNumber.</span>
+                                            <span class="fw-semibold">@pick.FullName</span>
+                                            <span class="badge bg-secondary-subtle text-dark border ms-1">@pick.Party</span>
+                                        </div>
+                                        <span class="small text-muted">@pick.IntegrityStatus</span>
+                                    </div>
+                                    @if (pick.Platforms.Count > 0)
+                                    {
+                                        <div class="small text-muted mt-1 ps-3">
+                                            Platforms: @string.Join(", ", pick.Platforms)
+                                        </div>
+                                    }
+                                </li>
+                            }
+                        </ol>
+                    }
+
+                    @if (ballotSection.RemainingSlots > 0 && ballotSection.Picks.Count > 0)
+                    {
+                        <p class="small text-muted mt-2 mb-0">
+                            @ballotSection.RemainingSlots open @(ballotSection.RemainingSlots == 1 ? "slot" : "slots") remaining.
+                        </p>
+                    }
+                </section>
+            }
+        </div>
+
+        <footer class="card-footer bg-light small text-muted">
+            Personal voter reference sheet generated by MatchATician. Verify official COMELEC precinct numbers before voting.
+        </footer>
+    </article>
+</section>
