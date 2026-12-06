@@ -38,5 +38,9 @@ namespace MatchATician.Models
         [Compare(nameof(Password), ErrorMessage = "The password and confirmation do not match.")]
         [Display(Name = "Confirm password")]
         public string ConfirmPassword { get; set; } = string.Empty;
+
+        [Display(Name = "I agree to the Terms of Use and Privacy Policy")]
+        [Range(typeof(bool), "true", "true", ErrorMessage = "You must agree to the Terms of Use and Privacy Policy before creating an account.")]
+        public bool AcceptTerms { get; set; }
     }
 }
