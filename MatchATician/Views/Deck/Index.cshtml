@@ -1,0 +1,55 @@
+﻿@{
+    ViewData["Title"] = "Swipe Deck";
+    var mock = (bool)(ViewData["Mock"] ?? false);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
+}
+
+@* Anti-forgery token: api.js reads this hidden input and sends it as the RequestVerificationToken header *@
+@Html.AntiForgeryToken()
+
+<div class="container">
+  <div class="deck-shell" style="grid-template-columns: minmax(0, 1fr); max-width: 560px;">
+    <div class="deck-workspace" id="deckRoot" data-mock="@(mock ? "true" : "false")">
+
+      <div class="deck-pos-row" role="group" aria-label="Filter by position">
+        <button type="button" class="pos-pill active" data-pos="">All</button>
+        <button type="button" class="pos-pill" data-pos="President">President <span class="slot-counter" data-count="pres">0/1</span></button>
+        <button type="button" class="pos-pill" data-pos="Vice President">Vice President <span class="slot-counter" data-count="vp">0/1</span></button>
+        <button type="button" class="pos-pill" data-pos="Senator">Senator <span class="slot-counter" data-count="sen">0/12</span></button>
+      </div>
+
+      <div class="deck-stage" id="deckStage" aria-live="off"></div>
+
+      <div class="deck-circle-row">
+        <div class="deck-circle-wrap">
+          <button type="button" class="deck-circle-sm" id="deckUndoBtn" disabled title="Undo (coming in #26)" aria-label="Undo">↶</button>
+          <span class="deck-circle-label">Undo</span>
+        </div>
+        <div class="deck-circle-wrap">
+          <button type="button" class="deck-circle-pass" id="deckPassBtn" disabled title="Pass (Left Arrow)" aria-label="Pass">✕</button>
+          <span class="deck-circle-label">Pass</span>
+        </div>
+        <div class="deck-circle-wrap">
+          <button type="button" class="deck-circle-match" id="deckMatchBtn" disabled title="Match (Right Arrow)" aria-label="Match">♥</button>
+          <span class="deck-circle-label">Match</span>
+        </div>
+        <div class="deck-circle-wrap">
+          <button type="button" class="deck-circle-sm" id="deckProfBtn" disabled title="Full profile (I)" aria-label="View full profile">i</button>
+          <span class="deck-circle-label">Profile</span>
+        </div>
+      </div>
+
+      <p class="deck-kbd-hints">Keyboard: ← Pass · → Match · I Profile</p>
+
+      <div class="deck-toast" id="deckToast" role="status" aria-live="polite" hidden></div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/api.js" asp-append-version="true"></script>
+    <script src="~/js/deck.js" asp-append-version="true"></script>
+}

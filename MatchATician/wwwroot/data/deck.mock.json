@@ -1,0 +1,84 @@
+﻿{
+  "counts": {
+    "pres": 0,
+    "vp": 0,
+    "sen": 0
+  },
+  "picks": {
+    "president": null,
+    "vicePresident": null,
+    "senators": []
+  },
+  "candidates": [
+    {
+      "id": 1,
+      "name": "Maria Santos",
+      "position": "President",
+      "party": "Bayanihan Party",
+      "bio": "Former regional development officer focused on rural jobs and digital public services.",
+      "photoUrl": null,
+      "integrityStatus": "No recorded cases",
+      "platforms": [ "Education", "Jobs", "Digital Services" ]
+    },
+    {
+      "id": 2,
+      "name": "Jose Dela Cruz",
+      "position": "President",
+      "party": "Independent",
+      "bio": "Civil engineer and former city administrator championing infrastructure and flood control.",
+      "photoUrl": null,
+      "integrityStatus": "Verified record",
+      "platforms": [ "Infrastructure", "Disaster Resilience" ]
+    },
+    {
+      "id": 3,
+      "name": "Ana Villanueva",
+      "position": "Vice President",
+      "party": "Bayanihan Party",
+      "bio": "Public health physician advocating universal primary care and mental health access.",
+      "photoUrl": null,
+      "integrityStatus": "No recorded cases",
+      "platforms": [ "Health", "Mental Health" ]
+    },
+    {
+      "id": 4,
+      "name": "Ramon Reyes",
+      "position": "Vice President",
+      "party": "Lakas Bayan",
+      "bio": "Labor lawyer pushing fair wages and stronger worker protections.",
+      "photoUrl": null,
+      "integrityStatus": "Verified record",
+      "platforms": [ "Labor", "Wages" ]
+    },
+    {
+      "id": 5,
+      "name": "Liza Mercado",
+      "position": "Senator",
+      "party": "Independent",
+      "bio": "Environmental advocate working on coastal protection and clean energy policy.",
+      "photoUrl": null,
+      "integrityStatus": "No recorded cases",
+      "platforms": [ "Environment", "Clean Energy" ]
+    },
+    {
+      "id": 6,
+      "name": "Carlo Navarro",
+      "position": "Senator",
+      "party": "Lakas Bayan",
+      "bio": "Former teacher and school principal advocating free tertiary education.",
+      "photoUrl": null,
+      "integrityStatus": "No recorded cases",
+      "platforms": [ "Education", "Youth" ]
+    },
+    {
+      "id": 7,
+      "name": "Teresa Bautista",
+      "position": "Senator",
+      "party": "Bayanihan Party",
+      "bio": "Agricultural economist supporting small farmers, fair prices and food security.",
+      "photoUrl": null,
+      "integrityStatus": "Verified record",
+      "platforms": [ "Agriculture", "Food Security" ]
+    }
+  ]
+}
