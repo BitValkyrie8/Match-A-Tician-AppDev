@@ -27,6 +27,9 @@
             SenatorCount == SenatorMax;
 
         public List<SampleBallotSectionViewModel> Sections { get; set; } = new();
+        public string? ShareToken { get; set; }
+        public string? ShareUrl { get; set; }
+        public bool IsReadOnlySharedView { get; set; }
     }
 
     public class SampleBallotSectionViewModel

@@ -28,145 +28,172 @@
 
     <div class="ballot-review-layout">
 
-    <article class="sample-ballot-sheet">
-        <div class="ballot-watermark" aria-hidden="true">SAMPLE</div>
+        <article class="sample-ballot-sheet">
+            <div class="ballot-watermark" aria-hidden="true">SAMPLE</div>
 
-        <header class="ballot-sheet-header">
-            <div class="ballot-header-top">
-                <div>
-                    <p class="ballot-kicker mb-1">MATCH-A-TICIAN &middot; PERSONAL VOTER KODIGO (UNOFFICIAL REFERENCE)</p>
-                    <h1 id="sample-ballot-title" class="ballot-sheet-title mb-1">@Model.SlateTitle</h1>
-                    <p class="ballot-meta mb-0">
-                        Prepared for <strong>@Model.VoterName</strong> &middot; Generated @Model.GeneratedAt.ToString("MMM dd, yyyy h:mm tt")
-                    </p>
-                    <span class="slate-status-badge @(Model.IsComplete ? "is-complete" : "is-draft")">
-                        Saved &middot; @(Model.IsComplete ? "Complete" : "Draft")
-                    </span>
-                </div>
-                <div class="ballot-serial-box">
-                    <div class="ballot-barcode" aria-hidden="true"></div>
-                    <span class="ballot-serial-code">@ballotCode</span>
-                </div>
-            </div>
-
-            <div class="ballot-tally-strip">
-                <span class="ballot-tally-badge @(Model.IsFullBallot ? "is-complete" : "")">
-                    @Model.TotalPicked / @Model.TotalCapacity Slots Filled
-                </span>
-                <div class="ballot-tally-breakdown">
-                    <span><strong>President:</strong> @Model.PresidentCount/@Model.PresidentMax</span>
-                    <span><strong>Vice President:</strong> @Model.VicePresidentCount/@Model.VicePresidentMax</span>
-                    <span><strong>Senators:</strong> @Model.SenatorCount/@Model.SenatorMax</span>
-                </div>
-            </div>
-        </header>
-
-        <div class="ballot-sheet-body">
-            @if (!Model.HasAnyPicks)
-            {
-                <div class="ballot-notice-banner mb-4" role="status">
-                    <strong>Your sample ballot is currently empty.</strong>
-                    Visit the <a asp-controller="Deck" asp-action="Index">Swipe Deck</a> to select candidates for your personal kodigo.
-                </div>
-            }
-            else if (!Model.IsFullBallot)
-            {
-                <div class="ballot-notice-banner mb-4 d-print-none" role="status">
-                    <strong>Incomplete ballot preview:</strong> You still have @(Model.TotalCapacity - Model.TotalPicked) open slot(s). You may print this kodigo as-is or return to the Swipe Deck to fill remaining seats.
-                </div>
-            }
-
-            @foreach (var ballotSection in Model.Sections)
-            {
-                <section class="sample-ballot-section mb-4" aria-labelledby="section-@ballotSection.Position">
-                    <div class="ballot-section-bar">
-                        <div>
-                            <h2 id="section-@ballotSection.Position" class="ballot-section-heading mb-0">@ballotSection.Heading</h2>
-                            <span class="ballot-section-instruction">@ballotSection.Instruction</span>
-                        </div>
-                        <span class="ballot-section-count">
-                            @ballotSection.SelectedCount / @ballotSection.MaxAllowed
+            <header class="ballot-sheet-header">
+                <div class="ballot-header-top">
+                    <div>
+                        <p class="ballot-kicker mb-1">MATCH-A-TICIAN &middot; PERSONAL VOTER KODIGO (UNOFFICIAL REFERENCE)</p>
+                        <h1 id="sample-ballot-title" class="ballot-sheet-title mb-1">@Model.SlateTitle</h1>
+                        <p class="ballot-meta mb-0">
+                            Prepared for <strong>@Model.VoterName</strong> &middot; Generated @Model.GeneratedAt.ToString("MMM dd, yyyy h:mm tt")
+                        </p>
+                        <span class="slate-status-badge @(Model.IsComplete ? "is-complete" : "is-draft")">
+                            Saved &middot; @(Model.IsComplete ? "Complete" : "Draft")
                         </span>
                     </div>
+                    <div class="ballot-serial-box">
+                        <div class="ballot-barcode" aria-hidden="true"></div>
+                        <span class="ballot-serial-code">@ballotCode</span>
+                    </div>
+                </div>
 
-                    <div class="ballot-grid" role="list">
-                        @foreach (var pick in ballotSection.Picks)
-                        {
-                            <div class="ballot-row is-filled" role="listitem">
-                                <div class="ballot-row-main">
-                                    <span class="ballot-slot-num">@pick.SlotNumber.ToString("D2")</span>
-                                    <span class="ballot-oval is-shaded" aria-hidden="true"></span>
-                                    <div class="ballot-candidate-info">
-                                        <div class="ballot-candidate-line">
-                                            <span class="ballot-candidate-name">@pick.FullName</span>
-                                            <span class="ballot-party-tag">@pick.Party</span>
-                                        </div>
-                                        @if (pick.Platforms.Count > 0)
-                                        {
-                                            <div class="ballot-platforms-line">
-                                                @string.Join(" · ", pick.Platforms)
+                <div class="ballot-tally-strip">
+                    <span class="ballot-tally-badge @(Model.IsFullBallot ? "is-complete" : "")">
+                        @Model.TotalPicked / @Model.TotalCapacity Slots Filled
+                    </span>
+                    <div class="ballot-tally-breakdown">
+                        <span><strong>President:</strong> @Model.PresidentCount/@Model.PresidentMax</span>
+                        <span><strong>Vice President:</strong> @Model.VicePresidentCount/@Model.VicePresidentMax</span>
+                        <span><strong>Senators:</strong> @Model.SenatorCount/@Model.SenatorMax</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="ballot-sheet-body">
+                @if (!Model.HasAnyPicks)
+                {
+                    <div class="ballot-notice-banner mb-4" role="status">
+                        <strong>Your sample ballot is currently empty.</strong>
+                        Visit the <a asp-controller="Deck" asp-action="Index">Swipe Deck</a> to select candidates for your personal kodigo.
+                    </div>
+                }
+                else if (!Model.IsFullBallot)
+                {
+                    <div class="ballot-notice-banner mb-4 d-print-none" role="status">
+                        <strong>Incomplete ballot preview:</strong> You still have @(Model.TotalCapacity - Model.TotalPicked) open slot(s). You may print this kodigo as-is or return to the Swipe Deck to fill remaining seats.
+                    </div>
+                }
+
+                @foreach (var ballotSection in Model.Sections)
+                {
+                    <section class="sample-ballot-section mb-4" aria-labelledby="section-@ballotSection.Position">
+                        <div class="ballot-section-bar">
+                            <div>
+                                <h2 id="section-@ballotSection.Position" class="ballot-section-heading mb-0">@ballotSection.Heading</h2>
+                                <span class="ballot-section-instruction">@ballotSection.Instruction</span>
+                            </div>
+                            <span class="ballot-section-count">
+                                @ballotSection.SelectedCount / @ballotSection.MaxAllowed
+                            </span>
+                        </div>
+
+                        <div class="ballot-grid" role="list">
+                            @foreach (var pick in ballotSection.Picks)
+                            {
+                                <div class="ballot-row is-filled" role="listitem">
+                                    <div class="ballot-row-main">
+                                        <span class="ballot-slot-num">@pick.SlotNumber.ToString("D2")</span>
+                                        <span class="ballot-oval is-shaded" aria-hidden="true"></span>
+                                        <div class="ballot-candidate-info">
+                                            <div class="ballot-candidate-line">
+                                                <span class="ballot-candidate-name">@pick.FullName</span>
+                                                <span class="ballot-party-tag">@pick.Party</span>
                                             </div>
-                                        }
+                                            @if (pick.Platforms.Count > 0)
+                                            {
+                                                <div class="ballot-platforms-line">
+                                                    @string.Join(" · ", pick.Platforms)
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                    <span class="ballot-integrity-note">@pick.IntegrityStatus</span>
+                                    <form asp-controller="Ballot" asp-action="RemovePick" asp-route-candidateId="@pick.CandidateId"
+                                          method="post" class="ballot-pick-actions d-print-none no-print" data-confirm-remove="Unmatch @pick.FullName and free this ballot slot?">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Unmatch @pick.FullName and open this ballot slot">
+                                            Unmatch
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+
+                            @for (var i = 0; i < ballotSection.RemainingSlots; i++)
+                            {
+                                var openSlotNumber = ballotSection.Picks.Count + i + 1;
+                                <div class="ballot-row is-empty" role="listitem">
+                                    <div class="ballot-row-main">
+                                        <span class="ballot-slot-num">@openSlotNumber.ToString("D2")</span>
+                                        <span class="ballot-oval" aria-hidden="true"></span>
+                                        <span class="ballot-empty-label">Open @ballotSection.Heading slot</span>
                                     </div>
                                 </div>
-                                <span class="ballot-integrity-note">@pick.IntegrityStatus</span>
-                                <form asp-controller="Ballot" asp-action="RemovePick" asp-route-candidateId="@pick.CandidateId"
-                                      method="post" class="ballot-pick-actions d-print-none no-print" data-confirm-remove="Unmatch @pick.FullName and free this ballot slot?">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Unmatch @pick.FullName and open this ballot slot">
-                                        Unmatch
-                                    </button>
-                                </form>
-                            </div>
-                        }
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
 
-                        @for (var i = 0; i < ballotSection.RemainingSlots; i++)
-                        {
-                            var openSlotNumber = ballotSection.Picks.Count + i + 1;
-                            <div class="ballot-row is-empty" role="listitem">
-                                <div class="ballot-row-main">
-                                    <span class="ballot-slot-num">@openSlotNumber.ToString("D2")</span>
-                                    <span class="ballot-oval" aria-hidden="true"></span>
-                                    <span class="ballot-empty-label">Open @ballotSection.Heading slot</span>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                </section>
-            }
-        </div>
-
-        <footer class="ballot-sheet-footer">
-            <span>Personal voter reference sheet generated by Match-A-Tician. Not an official COMELEC ballot.</span>
-            <span>Verify official candidate ballot numbers before voting.</span>
-        </footer>
-    </article>
-    <aside class="ballot-review-actions card d-print-none no-print" aria-labelledby="ballot-actions-title">
-        <p class="eyebrow mb-1">Ready to vote</p>
-        <h2 id="ballot-actions-title" class="h4">Your voice. Your future.</h2>
-        <p class="text-muted">Review your selections, then confirm your slate. You can unmatch a candidate at any time; changing a confirmed slate returns it to Draft.</p>
-        @if (!Model.HasAnyPicks)
-        {
-            <a asp-controller="Deck" asp-action="Index" class="btn btn-primary">Choose candidates</a>
-        }
-        else if (Model.IsComplete)
-        {
-            <span class="slate-status-badge is-complete" role="status">Slate confirmed</span>
-        }
-        else
-        {
-            @if (!Model.IsFullBallot)
+            <footer class="ballot-sheet-footer">
+                <span>Personal voter reference sheet generated by Match-A-Tician. Not an official COMELEC ballot.</span>
+                <span>Verify official candidate ballot numbers before voting.</span>
+            </footer>
+        </article>
+        <aside class="ballot-review-actions card d-print-none no-print" aria-labelledby="ballot-actions-title">
+            <p class="eyebrow mb-1">Ready to vote</p>
+            <h2 id="ballot-actions-title" class="h4">Your voice. Your future.</h2>
+            <p class="text-muted">Review your selections, then confirm your slate. You can unmatch a candidate at any time; changing a confirmed slate returns it to Draft.</p>
+            @if (!Model.HasAnyPicks)
             {
-                <p class="ballot-confirm-note">Your ballot has open slots. You may confirm it as-is or return to the Swipe Deck to add more picks.</p>
+                <a asp-controller="Deck" asp-action="Index" class="btn btn-primary">Choose candidates</a>
             }
-            <form asp-controller="Ballot" asp-action="ConfirmSlate" method="post"
-                  data-confirm-slate="@(Model.IsFullBallot ? "Confirm this slate as complete?" : "Your ballot has open slots. Confirm it as complete anyway?")">
-                <button type="submit" class="btn btn-primary w-100">Confirm my slate</button>
-            </form>
-            <a asp-controller="Deck" asp-action="Index" class="btn btn-outline-primary w-100 mt-2">Back to Swipe Deck</a>
-        }
-        <button type="button" class="btn btn-outline-secondary w-100 mt-2" onclick="window.print()">Print / Save as PDF</button>
-        <p class="small text-muted mt-3 mb-0">This is a personal reference sheet, not an official COMELEC ballot.</p>
-    </aside>
+            else if (Model.IsComplete)
+            {
+                <span class="slate-status-badge is-complete" role="status">Slate confirmed</span>
+            }
+            else
+            {
+                @if (!Model.IsFullBallot)
+                {
+                    <p class="ballot-confirm-note">Your ballot has open slots. You may confirm it as-is or return to the Swipe Deck to add more picks.</p>
+                }
+                <form asp-controller="Ballot" asp-action="ConfirmSlate" method="post"
+                      data-confirm-slate="@(Model.IsFullBallot ? "Confirm this slate as complete?" : "Your ballot has open slots. Confirm it as complete anyway?")">
+                    <button type="submit" class="btn btn-primary w-100">Confirm my slate</button>
+                </form>
+                <a asp-controller="Deck" asp-action="Index" class="btn btn-outline-primary w-100 mt-2">Back to Swipe Deck</a>
+            }
+            <button type="button" class="btn btn-outline-secondary w-100 mt-2" onclick="window.print()">Print / Save as PDF</button>
+            <p class="small text-muted mt-3 mb-0">This is a personal reference sheet, not an official COMELEC ballot.</p>
+
+            @if (Model.HasAnyPicks)
+            {
+                <hr class="my-3" />
+                <div>
+                    <h3 class="h6 mb-1">Shareable Read-Only Link</h3>
+                    <p class="small text-muted mb-2">Anyone with the link can view a read-only copy of this ballot.</p>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ShareUrl))
+                    {
+                        <div class="input-group input-group-sm mb-2">
+                            <input id="shareUrlInput" type="text" class="form-control" value="@Model.ShareUrl" readonly aria-label="Shareable ballot URL" />
+                            <button type="button" class="btn btn-outline-secondary" id="copyShareUrlBtn">Copy</button>
+                        </div>
+                        <form asp-controller="Ballot" asp-action="RevokeShareLink" method="post"
+                              data-confirm-revoke="Revoke this shareable link? Anyone with the current link will lose access.">
+                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Revoke Link</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-controller="Ballot" asp-action="CreateShareLink" method="post">
+                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">Generate Shareable Link</button>
+                        </form>
+                    }
+                </div>
+            }
+        </aside>
     </div>
 </section>
 
@@ -174,13 +201,33 @@
     <script>
         document.querySelectorAll("[data-confirm-remove]").forEach(form => {
             form.addEventListener("submit", event => {
-                if (!window.confirm(form.dataset.confirmRemove)) event.preventDefault();
+                const msg = form.getAttribute("data-confirm-remove");
+                if (msg && !window.confirm(msg)) event.preventDefault();
             });
         });
         document.querySelectorAll("[data-confirm-slate]").forEach(form => {
             form.addEventListener("submit", event => {
-                if (!window.confirm(form.dataset.confirmSlate)) event.preventDefault();
+                const msg = form.getAttribute("data-confirm-slate");
+                if (msg && !window.confirm(msg)) event.preventDefault();
             });
         });
+        document.querySelectorAll("[data-confirm-revoke]").forEach(form => {
+            form.addEventListener("submit", event => {
+                const msg = form.getAttribute("data-confirm-revoke");
+                if (msg && !window.confirm(msg)) event.preventDefault();
+            });
+        });
+
+        const copyBtn = document.getElementById("copyShareUrlBtn");
+        const shareInput = document.getElementById("shareUrlInput");
+        if (copyBtn && shareInput && navigator.clipboard) {
+            copyBtn.addEventListener("click", async () => {
+                const url = shareInput.getAttribute("value") || "";
+                await navigator.clipboard.writeText(url);
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = "Copied!";
+                setTimeout(() => { copyBtn.textContent = originalText; }, 1500);
+            });
+        }
     </script>
 }

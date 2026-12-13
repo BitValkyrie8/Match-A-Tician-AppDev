@@ -1,0 +1,114 @@
+﻿@model MatchATician.Models.SampleBallotViewModel
+@{
+    ViewData["Title"] = "Shared Sample Ballot";
+    var ballotCode = $"MAT-{Model.GeneratedAt:yyyy-MMdd}";
+}
+
+<section class="sample-ballot-page py-2" aria-labelledby="shared-ballot-title">
+    <div class="ballot-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none no-print">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-secondary">Read-Only Shared View</span>
+            <span class="slate-status-badge @(Model.IsComplete ? "is-complete" : "is-draft")">
+                @(Model.IsComplete ? "Complete" : "Draft")
+            </span>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Deck" asp-action="Index" class="btn btn-primary btn-sm">
+                Build Your Own Slate
+            </a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+                Print / Save as PDF
+            </button>
+        </div>
+    </div>
+
+    <article class="sample-ballot-sheet">
+        <div class="ballot-watermark" aria-hidden="true">SHARED</div>
+
+        <header class="ballot-sheet-header">
+            <div class="ballot-header-top">
+                <div>
+                    <p class="ballot-kicker mb-1">MATCH-A-TICIAN &middot; SHARED VOTER KODIGO (READ-ONLY)</p>
+                    <h1 id="shared-ballot-title" class="ballot-sheet-title mb-1">@Model.SlateTitle</h1>
+                    <p class="ballot-meta mb-0">
+                        Shared ballot preview &middot; Viewed @Model.GeneratedAt.ToString("MMM dd, yyyy h:mm tt")
+                    </p>
+                </div>
+                <div class="ballot-serial-box">
+                    <div class="ballot-barcode" aria-hidden="true"></div>
+                    <span class="ballot-serial-code">@ballotCode</span>
+                </div>
+            </div>
+
+            <div class="ballot-tally-strip">
+                <span class="ballot-tally-badge @(Model.IsFullBallot ? "is-complete" : "")">
+                    @Model.TotalPicked / @Model.TotalCapacity Slots Filled
+                </span>
+                <div class="ballot-tally-breakdown">
+                    <span><strong>President:</strong> @Model.PresidentCount/@Model.PresidentMax</span>
+                    <span><strong>Vice President:</strong> @Model.VicePresidentCount/@Model.VicePresidentMax</span>
+                    <span><strong>Senators:</strong> @Model.SenatorCount/@Model.SenatorMax</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="ballot-sheet-body">
+            @foreach (var ballotSection in Model.Sections)
+            {
+                <section class="sample-ballot-section mb-4" aria-labelledby="shared-section-@ballotSection.Position">
+                    <div class="ballot-section-bar">
+                        <div>
+                            <h2 id="shared-section-@ballotSection.Position" class="ballot-section-heading mb-0">@ballotSection.Heading</h2>
+                            <span class="ballot-section-instruction">@ballotSection.Instruction</span>
+                        </div>
+                        <span class="ballot-section-count">
+                            @ballotSection.SelectedCount / @ballotSection.MaxAllowed
+                        </span>
+                    </div>
+
+                    <div class="ballot-grid" role="list">
+                        @foreach (var pick in ballotSection.Picks)
+                        {
+                            <div class="ballot-row is-filled" role="listitem">
+                                <div class="ballot-row-main">
+                                    <span class="ballot-slot-num">@pick.SlotNumber.ToString("D2")</span>
+                                    <span class="ballot-oval is-shaded" aria-hidden="true"></span>
+                                    <div class="ballot-candidate-info">
+                                        <div class="ballot-candidate-line">
+                                            <span class="ballot-candidate-name">@pick.FullName</span>
+                                            <span class="ballot-party-tag">@pick.Party</span>
+                                        </div>
+                                        @if (pick.Platforms.Count > 0)
+                                        {
+                                            <div class="ballot-platforms-line">
+                                                @string.Join(" · ", pick.Platforms)
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                                <span class="ballot-integrity-note">@pick.IntegrityStatus</span>
+                            </div>
+                        }
+
+                        @for (var i = 0; i < ballotSection.RemainingSlots; i++)
+                        {
+                            var openSlotNumber = ballotSection.Picks.Count + i + 1;
+                            <div class="ballot-row is-empty" role="listitem">
+                                <div class="ballot-row-main">
+                                    <span class="ballot-slot-num">@openSlotNumber.ToString("D2")</span>
+                                    <span class="ballot-oval" aria-hidden="true"></span>
+                                    <span class="ballot-empty-label">Open @ballotSection.Heading slot</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <footer class="ballot-sheet-footer">
+            <span>Read-only shared ballot reference generated by Match-A-Tician. Not an official COMELEC ballot.</span>
+            <span>Verify official candidate ballot numbers before voting.</span>
+        </footer>
+    </article>
+</section>
