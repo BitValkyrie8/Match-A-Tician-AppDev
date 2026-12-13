@@ -25,6 +25,7 @@ namespace MatchATician.Models
         public string IntegrityShort { get; set; } = string.Empty;
         public string? IntegritySourceUrl { get; set; }
         public int PlatformMatchCount { get; set; }
+        public bool IsInBallot { get; set; }
     }
 
     public class CandidateProfileDto

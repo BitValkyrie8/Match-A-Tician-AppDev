@@ -24,16 +24,13 @@ namespace MatchATician.Data
                 }
             }
 
-            // 2. Seed Demo Voter & Admin accounts for local testing and evaluation
-            await EnsureUserAsync(userManager, "alex.reyes@voter.ph", "Voter#12345", "Alex Reyes", "Voter");
-            await EnsureUserAsync(userManager, "admin@matchy.local", "Admin#12345", "Election Admin", "Admin");
-
-            // 3. Also support an optional configured Admin via appsettings or environment variables
+            // Seed an Admin only when deployment credentials are explicitly configured.
             var adminEmail = configuration["AdminUser:Email"] ?? Environment.GetEnvironmentVariable("MATCHATICIAN_ADMIN_EMAIL");
             var adminPassword = configuration["AdminUser:Password"] ?? Environment.GetEnvironmentVariable("MATCHATICIAN_ADMIN_PASSWORD");
             if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
             {
-                await EnsureUserAsync(userManager, adminEmail, adminPassword, "Election Admin", "Admin");
+                var displayName = configuration["AdminUser:DisplayName"] ?? "Election Admin";
+                await EnsureUserAsync(userManager, adminEmail, adminPassword, displayName, "Admin");
             }
         }
 

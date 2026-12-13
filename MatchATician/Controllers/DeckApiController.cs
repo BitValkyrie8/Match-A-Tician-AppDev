@@ -35,6 +35,7 @@ namespace MatchATician.Controllers
         public async Task<IActionResult> GetDeck(
             [FromQuery] string? position = null,
             [FromQuery] bool includePassed = false,
+            [FromQuery] bool includePicked = false,
             [FromQuery] string? search = null,
             [FromQuery] string? sortBy = null,
             [FromQuery] List<string>? platforms = null)
@@ -73,7 +74,9 @@ namespace MatchATician.Controllers
             var filteredCandidates = allMatchingCandidates
                 .Where(candidate => string.IsNullOrWhiteSpace(normalizedSearch) ||
                     candidate.FullName.Contains(normalizedSearch, StringComparison.OrdinalIgnoreCase))
-                .Where(candidate => !pickedCandidateIds.Contains(candidate.Id))
+                .Where(candidate => selectedPlatforms.Count == 0 ||
+                    candidate.CandidatePlatforms.Any(cp => selectedPlatforms.Contains(cp.Platform.Name)))
+                .Where(candidate => includePicked || !pickedCandidateIds.Contains(candidate.Id))
                 .Where(candidate => includePassed || !passedIds.Contains(candidate.Id))
                 .Select(candidate => new
                 {
@@ -93,7 +96,8 @@ namespace MatchATician.Controllers
             int totalCount = await _db.Candidates.CountAsync(c => !c.IsDeleted);
 
             var deckCandidates = sortedCandidates
-                .Select(item => MapToDeckCandidateDto(item.Candidate, item.PlatformMatchCount))
+                .Select(item => MapToDeckCandidateDto(item.Candidate, item.PlatformMatchCount,
+                    pickedCandidateIds.Contains(item.Candidate.Id)))
                 .ToList();
 
             int reviewedCount = pickedCandidateIds.Count + passedIds.Count(id => !pickedCandidateIds.Contains(id));
@@ -437,6 +441,7 @@ namespace MatchATician.Controllers
         }
 
         // POST /api/deck/restore/{candidateId}
+        [Authorize(Roles = "Voter,Admin")]
         [HttpPost("deck/restore/{candidateId:int}")]
         [HttpPost("deck/passed/{candidateId:int}/restore")]
         public async Task<IActionResult> RestorePassedCandidate(int candidateId)
@@ -474,6 +479,7 @@ namespace MatchATician.Controllers
         }
 
         // POST /api/deck/reset-passes
+        [Authorize(Roles = "Voter,Admin")]
         [HttpPost("deck/reset-passes")]
         public IActionResult ResetPasses()
         {
@@ -588,7 +594,7 @@ namespace MatchATician.Controllers
             return slate;
         }
 
-        private static DeckCandidateDto MapToDeckCandidateDto(Candidate candidate, int platformMatchCount)
+        private static DeckCandidateDto MapToDeckCandidateDto(Candidate candidate, int platformMatchCount, bool isInBallot = false)
         {
             return new DeckCandidateDto
             {
@@ -604,7 +610,8 @@ namespace MatchATician.Controllers
                     .ToList(),
                 IntegrityShort = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
                 IntegritySourceUrl = candidate.IntegritySourceUrl,
-                PlatformMatchCount = platformMatchCount
+                PlatformMatchCount = platformMatchCount,
+                IsInBallot = isInBallot
             };
         }
 

@@ -319,7 +319,6 @@ document.addEventListener("click", (event) => {
     const results = document.getElementById("candidateResults");
     const countLabel = document.getElementById("candidateCount");
     const searchInput = document.getElementById("candidateSearch");
-    const positionFilter = document.getElementById("positionFilter");
     const sortSelect = document.getElementById("candidateSort");
     const platformFilters = document.getElementById("platformFilters");
     const cardTemplate = document.getElementById("candidateCardTemplate");
@@ -332,7 +331,7 @@ document.addEventListener("click", (event) => {
         for (const tab of seatTabs) {
             const isMatch = tab.dataset.seatTab === activeSeat;
             tab.classList.toggle("is-active", isMatch);
-            tab.setAttribute("aria-selected", isMatch ? "true" : "false");
+            tab.setAttribute("aria-pressed", isMatch ? "true" : "false");
         }
     }
 
@@ -381,7 +380,7 @@ document.addEventListener("click", (event) => {
         card.querySelector("[data-bio]").textContent = candidate.bio || "Candidate biography will be added soon.";
         card.querySelector("[data-initials]").textContent = initials(name);
 
-        const integrity = integrityMeta(candidate.integrityStatus);
+        const integrity = integrityMeta(candidate.integrityStatus ?? candidate.integrityShort);
         const integrityBadge = card.querySelector("[data-integrity]");
         if (integrityBadge) {
             integrityBadge.textContent = integrity.label;
@@ -423,6 +422,8 @@ document.addEventListener("click", (event) => {
         const profileButton = card.querySelector("[data-profile-id]");
         profileButton.dataset.profileId = String(candidate.id);
         profileButton.setAttribute("aria-label", `View dossier for ${name}`);
+        const ballotStatus = card.querySelector("[data-ballot-status]");
+        if (ballotStatus) ballotStatus.hidden = !candidate.isInBallot;
         return fragment;
     }
 
@@ -437,8 +438,11 @@ document.addEventListener("click", (event) => {
         }
 
         const sorted = [...candidates].sort((a, b) => {
-            const cmp = (a.name ?? "").localeCompare(b.name ?? "");
-            return sortSelect.value === "name_desc" ? -cmp : cmp;
+            const byName = (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" });
+            if (sortSelect.value === "platform") {
+                return Number(b.platformMatchCount ?? 0) - Number(a.platformMatchCount ?? 0) || byName;
+            }
+            return sortSelect.value === "name_desc" ? -byName : byName;
         });
 
         const fragment = document.createDocumentFragment();
@@ -448,11 +452,13 @@ document.addEventListener("click", (event) => {
 
     async function loadCandidates() {
         const requestId = ++activeListRequest;
+        const activeSeat = seatTabs.find(tab => tab.classList.contains("is-active"))?.dataset.seatTab ?? "All";
         const params = new URLSearchParams({
-            position: positionFilter.value,
+            position: activeSeat,
             includePassed: "true",
+            includePicked: "true",
             search: searchInput.value.trim(),
-            sortBy: "name"
+            sortBy: sortSelect.value === "platform" ? "platform" : "name"
         });
         for (const platform of selectedPlatforms()) params.append("platforms", platform);
 
@@ -486,8 +492,7 @@ document.addEventListener("click", (event) => {
 
     for (const tab of seatTabs) {
         tab.addEventListener("click", () => {
-            positionFilter.value = tab.dataset.seatTab;
-            syncSeatTabs(positionFilter.value);
+            syncSeatTabs(tab.dataset.seatTab);
             loadCandidates();
         });
     }
@@ -495,10 +500,6 @@ document.addEventListener("click", (event) => {
     searchInput.addEventListener("input", () => {
         window.clearTimeout(searchTimer);
         searchTimer = window.setTimeout(loadCandidates, 180);
-    });
-    positionFilter.addEventListener("change", () => {
-        syncSeatTabs(positionFilter.value);
-        loadCandidates();
     });
     sortSelect.addEventListener("change", loadCandidates);
 
