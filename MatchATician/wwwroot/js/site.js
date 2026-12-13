@@ -12,6 +12,307 @@ document.addEventListener("click", (event) => {
 });
 
 (() => {
+    function integrityMeta(value) {
+        const map = {
+            ReviewedNoCaseFound: { label: "Reviewed · No case found", tone: "verified" },
+            DismissedOrAcquitted: { label: "Dismissed / Acquitted", tone: "caution" },
+            NotYetReviewed: { label: "Not yet reviewed", tone: "neutral" },
+            Unverified: { label: "Pending verification", tone: "neutral" }
+        };
+        if (map[value]) return map[value];
+
+        const raw = String(value || "").trim();
+        const lower = raw.toLowerCase();
+        if (!raw) return { label: "Pending verification", tone: "neutral" };
+        if ((lower.includes("verified") || lower.includes("no case")) && !lower.includes("not") && !lower.includes("unverified")) {
+            return { label: raw, tone: "verified" };
+        }
+        if (lower.includes("dismissed") || lower.includes("acquitted")) {
+            return { label: raw, tone: "caution" };
+        }
+        return { label: raw, tone: "neutral" };
+    }
+
+    function positionLabel(value) {
+        const labels = {
+            President: "President",
+            VicePresident: "Vice President",
+            Senator: "Senator"
+        };
+        return labels[value] ?? value ?? "Candidate";
+    }
+
+    function initials(name) {
+        return (name ?? "?")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => part.charAt(0))
+            .join("")
+            .toLocaleUpperCase();
+    }
+
+    function safeWebUrl(value) {
+        if (!value) return null;
+        try {
+            const url = new URL(value, window.location.origin);
+            return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function appendText(parent, tagName, className, text) {
+        const element = document.createElement(tagName);
+        if (className) element.className = className;
+        element.textContent = text;
+        parent.append(element);
+        return element;
+    }
+
+    function appendLink(parent, value, label) {
+        const href = safeWebUrl(value);
+        if (!href) return;
+        const link = document.createElement("a");
+        link.className = "profile-source-link";
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = label;
+        parent.append(link);
+    }
+
+    // Global Candidate Profile Dossier Modal (shared across Discover & Swipe Deck)
+    const profileModalElement = document.getElementById("candidateProfileModal");
+    const profileModalContent = document.getElementById("profileModalContent");
+    const profileModalTitle = document.getElementById("profileModalTitle");
+    const profileModalFooter = document.getElementById("profileModalFooter");
+    const profileModal = profileModalElement && window.bootstrap
+        ? bootstrap.Modal.getOrCreateInstance(profileModalElement, { keyboard: true, focus: true })
+        : null;
+
+    function renderModalFooter(options = {}) {
+        if (!profileModalFooter) return;
+        profileModalFooter.replaceChildren();
+
+        if (options.mode === "deck") {
+            const passBtn = document.createElement("button");
+            passBtn.type = "button";
+            passBtn.className = "btn btn-outline-secondary";
+            passBtn.textContent = "Pass";
+            passBtn.addEventListener("click", () => {
+                profileModal?.hide();
+                if (typeof options.onPass === "function") options.onPass();
+            });
+
+            const matchBtn = document.createElement("button");
+            matchBtn.type = "button";
+            matchBtn.className = "btn btn-primary";
+            matchBtn.textContent = "Add to Ballot";
+            matchBtn.addEventListener("click", () => {
+                profileModal?.hide();
+                if (typeof options.onMatch === "function") options.onMatch();
+            });
+
+            profileModalFooter.append(passBtn, matchBtn);
+            return;
+        }
+
+        appendText(profileModalFooter, "span", "swipe-hint", "Swipe down to close");
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn btn-outline-primary";
+        closeBtn.setAttribute("data-bs-dismiss", "modal");
+        closeBtn.textContent = "Close dossier";
+        profileModalFooter.append(closeBtn);
+    }
+
+    function renderProfile(profile) {
+        if (!profileModalTitle || !profileModalContent) return;
+
+        profileModalTitle.textContent = profile.name || "Candidate dossier";
+        profileModalContent.replaceChildren();
+
+        // 1. Dossier Header
+        const intro = document.createElement("div");
+        intro.className = "profile-intro";
+
+        const avatar = document.createElement("div");
+        avatar.className = "profile-avatar candidate-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        appendText(avatar, "span", "", initials(profile.name));
+        const photoUrl = safeWebUrl(profile.photoUrl);
+        if (photoUrl) {
+            const image = document.createElement("img");
+            image.src = photoUrl;
+            image.alt = "";
+            image.addEventListener("error", () => image.remove(), { once: true });
+            avatar.prepend(image);
+        }
+
+        const introCopy = document.createElement("div");
+        introCopy.className = "min-w-0";
+        const badgeRow = document.createElement("div");
+        badgeRow.className = "d-flex flex-wrap align-items-center gap-2 mb-1";
+        appendText(badgeRow, "span", "seat-pill", positionLabel(profile.position));
+        appendText(badgeRow, "span", "party-pill", profile.party || "Independent");
+        introCopy.append(badgeRow);
+        appendText(introCopy, "h3", "profile-name", profile.name || "Candidate");
+
+        intro.append(avatar, introCopy);
+        profileModalContent.append(intro);
+
+        // 2. Public Record & Integrity Banner
+        const integrity = integrityMeta(profile.integrityStatus);
+        const integritySection = document.createElement("section");
+        integritySection.className = `profile-section profile-records tone-${integrity.tone}`;
+        appendText(integritySection, "h3", "profile-section-title", "Public Record & Integrity Review");
+
+        const statusRow = document.createElement("div");
+        statusRow.className = "d-flex flex-wrap align-items-center justify-content-between gap-2";
+        appendText(statusRow, "span", `record-status tone-${integrity.tone}`, integrity.label);
+        appendLink(statusRow, profile.integritySourceUrl, "View official source ↗");
+        integritySection.append(statusRow);
+
+        if (profile.verifiedOn) {
+            const date = new Date(profile.verifiedOn);
+            if (!Number.isNaN(date.valueOf())) {
+                appendText(
+                    integritySection,
+                    "p",
+                    "muted-note mt-2 mb-0",
+                    `Last verified ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)}`
+                );
+            }
+        }
+        profileModalContent.append(integritySection);
+
+        // 3. Biography
+        const bioSection = document.createElement("section");
+        bioSection.className = "profile-section";
+        appendText(bioSection, "h3", "profile-section-title", "Background & Biography");
+        appendText(bioSection, "p", "profile-bio", profile.bio || "No biography has been added yet.");
+        profileModalContent.append(bioSection);
+
+        // 4. Advocacy & Platforms
+        const platformSection = document.createElement("section");
+        platformSection.className = "profile-section";
+        appendText(platformSection, "h3", "profile-section-title", "Advocacy & Platform Priorities");
+        const tags = document.createElement("div");
+        tags.className = "profile-platforms";
+        for (const platform of profile.platforms ?? []) {
+            appendText(tags, "span", "platform-tag", platform);
+        }
+        if (!(profile.platforms?.length)) {
+            appendText(tags, "p", "muted-note mb-0", "No advocacy topics listed yet.");
+        }
+        platformSection.append(tags);
+        profileModalContent.append(platformSection);
+
+        // 5. Verified Credentials (if present on payload)
+        const credentials = profile.credentials ?? [];
+        if (credentials.length > 0) {
+            const credSection = document.createElement("section");
+            credSection.className = "profile-section";
+            appendText(credSection, "h3", "profile-section-title", "Verified Credentials");
+            const credList = document.createElement("ul");
+            credList.className = "credential-list";
+            for (const cred of credentials) {
+                const text = typeof cred === "string" ? cred : (cred.title || cred.description || "");
+                if (text) appendText(credList, "li", "", text);
+            }
+            credSection.append(credList);
+            profileModalContent.append(credSection);
+        }
+
+        // 6. Campaign Promises & Accountability
+        const promiseSection = document.createElement("section");
+        promiseSection.className = "profile-section";
+        appendText(promiseSection, "h3", "profile-section-title", "Campaign Promises & Track Record");
+        const promises = profile.promises ?? [];
+        if (promises.length === 0) {
+            appendText(promiseSection, "p", "muted-note mb-0", "No campaign promises have been recorded yet.");
+        } else {
+            const list = document.createElement("ul");
+            list.className = "promise-list";
+            for (const promise of promises) {
+                const item = document.createElement("li");
+                const topRow = document.createElement("div");
+                topRow.className = "d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1";
+                const rawStatus = (promise.status || "Pending").replace(/([a-z])([A-Z])/g, "$1 $2");
+                appendText(topRow, "span", "promise-status-pill", rawStatus);
+                appendLink(topRow, promise.evidenceUrl, "Source evidence ↗");
+                item.append(topRow);
+                appendText(item, "p", "promise-description mb-0", promise.description || "Promise details unavailable.");
+                list.append(item);
+            }
+            promiseSection.append(list);
+        }
+        profileModalContent.append(promiseSection);
+    }
+
+    async function openCandidateProfile(candidateId, triggerOrOptions = null) {
+        if (!profileModal || !profileModalContent || !profileModalTitle) return;
+
+        const isElement = triggerOrOptions instanceof Element;
+        const options = !isElement && triggerOrOptions && typeof triggerOrOptions === "object"
+            ? triggerOrOptions
+            : {};
+        const trigger = isElement ? triggerOrOptions : options.trigger ?? null;
+
+        renderModalFooter(options);
+        profileModalTitle.textContent = options.candidate?.name || "Loading candidate…";
+        profileModalContent.replaceChildren();
+        appendText(profileModalContent, "p", "discovery-state", "Loading verified dossier…");
+        profileModal.show(trigger);
+
+        try {
+            const response = await fetch(`/api/candidates/${encodeURIComponent(candidateId)}`, {
+                headers: { "Accept": "application/json" }
+            });
+            if (!response.ok) throw new Error("Profile unavailable");
+            renderProfile(await response.json());
+        } catch {
+            if (options.candidate) {
+                renderProfile(options.candidate);
+                return;
+            }
+            profileModalContent.replaceChildren();
+            appendText(profileModalContent, "p", "discovery-state discovery-error", "This candidate dossier is unavailable right now.");
+        }
+    }
+
+    // Expose globally so Swipe Deck (deck.js) and any view can open the modal
+    window.openCandidateProfile = openCandidateProfile;
+
+    // Delegated click handler for any [data-profile-id] trigger across the site
+    document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const profileButton = event.target.closest("[data-profile-id]");
+        if (!profileButton) return;
+        const id = profileButton.dataset.profileId;
+        if (id) openCandidateProfile(id, profileButton);
+    });
+
+    // Mobile swipe-down-to-close on modal header
+    const swipeHandle = profileModalElement?.querySelector("[data-modal-swipe-handle]");
+    if (swipeHandle && profileModal) {
+        let touchStart = null;
+        swipeHandle.addEventListener("touchstart", event => {
+            if (event.touches.length !== 1) return;
+            touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+        }, { passive: true });
+        swipeHandle.addEventListener("touchend", event => {
+            if (!touchStart || event.changedTouches.length !== 1) return;
+            const deltaY = event.changedTouches[0].clientY - touchStart.y;
+            const deltaX = Math.abs(event.changedTouches[0].clientX - touchStart.x);
+            if (deltaY > 64 && deltaX < 72) profileModal.hide();
+            touchStart = null;
+        }, { passive: true });
+        swipeHandle.addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
+    }
+
+    // Discover Page Controller
     const page = document.querySelector("[data-candidate-discovery]");
     if (!page) return;
 
@@ -22,16 +323,18 @@ document.addEventListener("click", (event) => {
     const sortSelect = document.getElementById("candidateSort");
     const platformFilters = document.getElementById("platformFilters");
     const cardTemplate = document.getElementById("candidateCardTemplate");
-    const profileModalElement = document.getElementById("candidateProfileModal");
-    const profileModalContent = document.getElementById("profileModalContent");
-    const profileModalTitle = document.getElementById("profileModalTitle");
-    const profileModal = bootstrap.Modal.getOrCreateInstance(profileModalElement, {
-        keyboard: true,
-        focus: true
-    });
+    const seatTabs = [...page.querySelectorAll("[data-seat-tab]")];
 
     let searchTimer;
     let activeListRequest = 0;
+
+    function syncSeatTabs(activeSeat) {
+        for (const tab of seatTabs) {
+            const isMatch = tab.dataset.seatTab === activeSeat;
+            tab.classList.toggle("is-active", isMatch);
+            tab.setAttribute("aria-selected", isMatch ? "true" : "false");
+        }
+    }
 
     function selectedPlatforms() {
         return [...platformFilters.querySelectorAll("input[name='platforms']:checked")]
@@ -66,47 +369,24 @@ document.addEventListener("click", (event) => {
         }
     }
 
-    function integrityLabel(value) {
-        const labels = {
-            ReviewedNoCaseFound: "Reviewed · no case found",
-            DismissedOrAcquitted: "Dismissed or acquitted",
-            NotYetReviewed: "Not yet reviewed",
-            Unverified: "Not yet verified"
-        };
-        return labels[value] ?? value ?? "Not yet verified";
-    }
-
-    function initials(name) {
-        return (name ?? "?")
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map(part => part.charAt(0))
-            .join("")
-            .toLocaleUpperCase();
-    }
-
-    function safeWebUrl(value) {
-        if (!value) return null;
-        try {
-            const url = new URL(value, window.location.origin);
-            return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
-        } catch {
-            return null;
-        }
-    }
-
     function renderCard(candidate) {
         const fragment = cardTemplate.content.cloneNode(true);
         const card = fragment.querySelector("[data-candidate-card]");
         const photo = card.querySelector("[data-photo]");
         const name = candidate.name ?? "Candidate";
 
-        card.querySelector("[data-position]").textContent = candidate.position ?? "Position not listed";
+        card.querySelector("[data-position]").textContent = positionLabel(candidate.position);
         card.querySelector("[data-name]").textContent = name;
         card.querySelector("[data-party]").textContent = candidate.party || "Independent";
-        card.querySelector("[data-bio]").textContent = candidate.bio || "Candidate information will be added soon.";
+        card.querySelector("[data-bio]").textContent = candidate.bio || "Candidate biography will be added soon.";
         card.querySelector("[data-initials]").textContent = initials(name);
+
+        const integrity = integrityMeta(candidate.integrityStatus);
+        const integrityBadge = card.querySelector("[data-integrity]");
+        if (integrityBadge) {
+            integrityBadge.textContent = integrity.label;
+            integrityBadge.classList.add(`tone-${integrity.tone}`);
+        }
 
         const photoUrl = safeWebUrl(candidate.photoUrl);
         if (photoUrl) {
@@ -119,25 +399,30 @@ document.addEventListener("click", (event) => {
         }
 
         const platformContainer = card.querySelector("[data-platforms]");
-        for (const platform of candidate.platforms ?? []) {
+        const platforms = candidate.platforms ?? [];
+        const visiblePlatforms = platforms.slice(0, 4);
+        for (const platform of visiblePlatforms) {
             const tag = document.createElement("span");
             tag.className = "platform-tag";
             tag.textContent = platform;
             platformContainer.append(tag);
         }
-        if (!(candidate.platforms?.length)) {
-            platformContainer.textContent = "No platforms listed";
+        if (platforms.length > 4) {
+            const more = document.createElement("span");
+            more.className = "platform-tag platform-tag-more";
+            more.textContent = `+${platforms.length - 4}`;
+            platformContainer.append(more);
         }
-
-        const matchCount = card.querySelector("[data-match-count]");
-        const activeInterests = selectedPlatforms();
-        const matchLabel = activeInterests.length > 0 ? "platform match" : "platform area";
-        const matchCountValue = Number(candidate.platformMatchCount ?? 0);
-        matchCount.textContent = `${matchCountValue} ${matchLabel}${matchCountValue === 1 ? "" : "s"}`;
+        if (platforms.length === 0) {
+            const emptyTag = document.createElement("span");
+            emptyTag.className = "muted-note";
+            emptyTag.textContent = "No advocacy tags listed";
+            platformContainer.append(emptyTag);
+        }
 
         const profileButton = card.querySelector("[data-profile-id]");
         profileButton.dataset.profileId = String(candidate.id);
-        profileButton.setAttribute("aria-label", `View profile for ${name}`);
+        profileButton.setAttribute("aria-label", `View dossier for ${name}`);
         return fragment;
     }
 
@@ -146,13 +431,18 @@ document.addEventListener("click", (event) => {
         if (!candidates.length) {
             const empty = document.createElement("div");
             empty.className = "col-12";
-            empty.innerHTML = '<div class="discovery-state"><strong>No candidates found.</strong><br />Try another name or position.</div>';
+            empty.innerHTML = '<div class="discovery-state"><strong>No candidates match your filters.</strong><br />Try clearing a topic or selecting another seat.</div>';
             results.append(empty);
             return;
         }
 
+        const sorted = [...candidates].sort((a, b) => {
+            const cmp = (a.name ?? "").localeCompare(b.name ?? "");
+            return sortSelect.value === "name_desc" ? -cmp : cmp;
+        });
+
         const fragment = document.createDocumentFragment();
-        for (const candidate of candidates) fragment.append(renderCard(candidate));
+        for (const candidate of sorted) fragment.append(renderCard(candidate));
         results.append(fragment);
     }
 
@@ -162,7 +452,7 @@ document.addEventListener("click", (event) => {
             position: positionFilter.value,
             includePassed: "true",
             search: searchInput.value.trim(),
-            sortBy: sortSelect.value
+            sortBy: "name"
         });
         for (const platform of selectedPlatforms()) params.append("platforms", platform);
 
@@ -194,145 +484,23 @@ document.addEventListener("click", (event) => {
         }
     }
 
-    function appendText(parent, tagName, className, text) {
-        const element = document.createElement(tagName);
-        if (className) element.className = className;
-        element.textContent = text;
-        parent.append(element);
-        return element;
-    }
-
-    function appendLink(parent, value, label) {
-        const href = safeWebUrl(value);
-        if (!href) return;
-        const link = document.createElement("a");
-        link.className = "profile-source-link";
-        link.href = href;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = label;
-        parent.append(link);
-    }
-
-    function renderProfile(profile) {
-        profileModalTitle.textContent = profile.name || "Candidate profile";
-        profileModalContent.replaceChildren();
-
-        const intro = document.createElement("div");
-        intro.className = "profile-intro";
-        const avatar = document.createElement("div");
-        avatar.className = "profile-avatar candidate-avatar";
-        avatar.setAttribute("aria-hidden", "true");
-        appendText(avatar, "span", "", initials(profile.name));
-        const photoUrl = safeWebUrl(profile.photoUrl);
-        if (photoUrl) {
-            const image = document.createElement("img");
-            image.src = photoUrl;
-            image.alt = "";
-            image.addEventListener("error", () => image.remove(), { once: true });
-            avatar.prepend(image);
-        }
-        const introCopy = document.createElement("div");
-        appendText(introCopy, "p", "eyebrow mb-1", profile.position || "Candidate");
-        appendText(introCopy, "h3", "profile-name", profile.name || "Candidate");
-        appendText(introCopy, "p", "candidate-party mb-0", profile.party || "Independent");
-        intro.append(avatar, introCopy);
-        profileModalContent.append(intro);
-
-        const bioSection = document.createElement("section");
-        bioSection.className = "profile-section";
-        appendText(bioSection, "h3", "profile-section-title", "About");
-        appendText(bioSection, "p", "profile-bio", profile.bio || "No biography has been added yet.");
-        profileModalContent.append(bioSection);
-
-        const platformSection = document.createElement("section");
-        platformSection.className = "profile-section";
-        appendText(platformSection, "h3", "profile-section-title", "Platforms");
-        const tags = document.createElement("div");
-        tags.className = "profile-platforms";
-        for (const platform of profile.platforms ?? []) appendText(tags, "span", "platform-tag", platform);
-        if (!(profile.platforms?.length)) appendText(tags, "p", "muted-note", "No platforms listed.");
-        platformSection.append(tags);
-        profileModalContent.append(platformSection);
-
-        const integritySection = document.createElement("section");
-        integritySection.className = "profile-section profile-records";
-        appendText(integritySection, "h3", "profile-section-title", "Public record review");
-        appendText(integritySection, "p", "record-status", integrityLabel(profile.integrityStatus));
-        if (profile.verifiedOn) {
-            const date = new Date(profile.verifiedOn);
-            if (!Number.isNaN(date.valueOf())) {
-                appendText(integritySection, "p", "muted-note", `Last verified ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)}`);
-            }
-        }
-        appendLink(integritySection, profile.integritySourceUrl, "View source");
-        profileModalContent.append(integritySection);
-
-        const promiseSection = document.createElement("section");
-        promiseSection.className = "profile-section";
-        appendText(promiseSection, "h3", "profile-section-title", "Campaign promises");
-        const promises = profile.promises ?? [];
-        if (promises.length === 0) {
-            appendText(promiseSection, "p", "muted-note", "No campaign promises have been added yet.");
-        } else {
-            const list = document.createElement("ul");
-            list.className = "promise-list";
-            for (const promise of promises) {
-                const item = document.createElement("li");
-                appendText(item, "p", "promise-description", promise.description || "Promise details unavailable.");
-                appendText(item, "span", "promise-status", (promise.status || "Pending").replace(/([a-z])([A-Z])/g, "$1 $2"));
-                appendLink(item, promise.evidenceUrl, "Evidence");
-                list.append(item);
-            }
-            promiseSection.append(list);
-        }
-        profileModalContent.append(promiseSection);
-    }
-
-    async function openProfile(candidateId, trigger) {
-        profileModalTitle.textContent = "Loading candidate…";
-        profileModalContent.replaceChildren();
-        appendText(profileModalContent, "p", "discovery-state", "Loading profile details…");
-        profileModal.show(trigger);
-
-        try {
-            const response = await fetch(`/api/candidates/${encodeURIComponent(candidateId)}`, {
-                headers: { "Accept": "application/json" }
-            });
-            if (!response.ok) throw new Error("Profile unavailable");
-            renderProfile(await response.json());
-        } catch {
-            profileModalContent.replaceChildren();
-            appendText(profileModalContent, "p", "discovery-state discovery-error", "This candidate profile is unavailable right now.");
-        }
+    for (const tab of seatTabs) {
+        tab.addEventListener("click", () => {
+            positionFilter.value = tab.dataset.seatTab;
+            syncSeatTabs(positionFilter.value);
+            loadCandidates();
+        });
     }
 
     searchInput.addEventListener("input", () => {
         window.clearTimeout(searchTimer);
         searchTimer = window.setTimeout(loadCandidates, 180);
     });
-    positionFilter.addEventListener("change", loadCandidates);
-    sortSelect.addEventListener("change", loadCandidates);
-    results.addEventListener("click", event => {
-        if (!(event.target instanceof Element)) return;
-        const profileButton = event.target.closest("[data-profile-id]");
-        if (profileButton) openProfile(profileButton.dataset.profileId, profileButton);
+    positionFilter.addEventListener("change", () => {
+        syncSeatTabs(positionFilter.value);
+        loadCandidates();
     });
-
-    const swipeHandle = profileModalElement.querySelector("[data-modal-swipe-handle]");
-    let touchStart = null;
-    swipeHandle.addEventListener("touchstart", event => {
-        if (event.touches.length !== 1) return;
-        touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-    }, { passive: true });
-    swipeHandle.addEventListener("touchend", event => {
-        if (!touchStart || event.changedTouches.length !== 1) return;
-        const deltaY = event.changedTouches[0].clientY - touchStart.y;
-        const deltaX = Math.abs(event.changedTouches[0].clientX - touchStart.x);
-        if (deltaY > 64 && deltaX < 72) profileModal.hide();
-        touchStart = null;
-    }, { passive: true });
-    swipeHandle.addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
+    sortSelect.addEventListener("change", loadCandidates);
 
     loadCandidates();
 })();

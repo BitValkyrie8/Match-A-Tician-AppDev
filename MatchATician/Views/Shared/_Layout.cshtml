@@ -6,15 +6,18 @@
     <meta name="theme-color" content="#f5f7f4" />
     <title>@ViewData["Title"] - Match-A-Tician</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-	@await RenderSectionAsync("Styles", required: false)
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")"
       data-login-url="@Url.Action("Login", "Account")">
     <a class="skip-link" href="#main-content">Skip to content</a>
 
-    <header class="site-header">
+    <header class="site-header d-print-none">
         <nav class="navbar navbar-expand-lg site-navbar" aria-label="Main navigation">
             <div class="container-fluid site-container">
                 <a class="navbar-brand brand-lockup" asp-controller="Home" asp-action="Index" aria-label="Match-A-Tician home">
@@ -37,7 +40,10 @@
                             <a class="nav-link" asp-controller="Home" asp-action="Index">Discover</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="ballot">My ballot</a>
+                            <a class="nav-link" asp-controller="Deck" asp-action="Index">Swipe Deck</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Ballot" asp-action="Sample">My ballot</a>
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
@@ -58,12 +64,14 @@
         </div>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer d-print-none">
         <div class="container-fluid site-container footer-content">
-            <span>&copy; @DateTime.Now.Year Match-A-Tician</span>
+            <span>&copy; @DateTime.Now.Year Match-A-Tician &middot; Non-Partisan Civic Voter Guide</span>
             <a asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
+    <partial name="_ProfileModal" />
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
