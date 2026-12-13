@@ -1,36 +1,67 @@
-﻿/* Swipe Deck — ported from the HTML prototype. Relies on :root vars from site.css (#13). */
+﻿/* Swipe Deck — 2-column split-screen layout with Ballot Summary & Quick Glance pane */
 
 :root {
     --success: #1E7B57;
     --success-bg: #E6F4EE;
     --danger: #D92D20;
     --danger-bg: #FDECEA;
+    --deck-primary: var(--primary, #0F6B5A);
+    --deck-surface: var(--surface, #FFFFFF);
+    --deck-border: var(--border, #E3E8EE);
+    --deck-text: var(--text, #14212B);
+    --deck-muted: var(--muted, #4E5E6C);
+    --deck-chip: var(--chip, #EEF2F5);
+    --deck-accent: var(--accent, #F2B632);
+    --deck-accent-text: var(--accent-text, #1F2937);
+    --deck-pill: var(--radius-pill, 999px);
+    --deck-shadow: var(--shadow, 0 10px 28px rgba(15, 35, 50, 0.08));
 }
+
+/* ---------------- 2-Column Desktop Split-Screen ---------------- */
+.deck-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 350px);
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+}
+
 .deck-workspace {
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--deck-surface);
+    border: 1px solid var(--deck-border);
     border-radius: 28px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--deck-shadow);
     padding: 20px 22px 22px;
     position: relative;
+}
+
+/* ---------------- Top Toolbar: Position Tabs + Filters ---------------- */
+.deck-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
 }
 
 .deck-pos-row {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: 16px;
+    align-items: center;
+    gap: 4px;
 }
 
 .slot-counter {
     display: inline-flex;
     align-items: center;
-    padding: 2px 9px;
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--accent-text);
-    font-size: .75rem;
+    padding: 2px 8px;
+    border-radius: var(--deck-pill);
+    background: var(--deck-accent);
+    color: var(--deck-accent-text);
+    font-size: .73rem;
     font-weight: 800;
 }
 
@@ -38,25 +69,25 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 11px;
-    border-radius: var(--radius-pill);
+    padding: 6px 10px;
+    border-radius: var(--deck-pill);
     border: 1px solid transparent;
     background: transparent;
-    color: var(--muted);
+    color: var(--deck-muted);
     font-weight: 600;
-    font-size: .82rem;
+    font-size: .81rem;
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease;
 }
 
     .pos-pill:hover {
-        color: var(--text);
-        background: var(--chip);
+        color: var(--deck-text);
+        background: var(--deck-chip);
     }
 
     .pos-pill.active {
-        background: var(--primary);
-        border-color: var(--primary);
+        background: var(--deck-primary);
+        border-color: var(--deck-primary);
         color: #fff;
     }
 
@@ -65,10 +96,212 @@
         color: var(--success);
     }
 
+.deck-filter-wrap,
+.deck-passed-wrap {
+    position: relative;
+}
+
+.deck-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--deck-pill);
+    border: 1px solid var(--deck-border);
+    background: var(--deck-surface);
+    color: var(--deck-text);
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+    .deck-filter-btn:hover,
+    .deck-filter-btn[aria-expanded="true"] {
+        background: var(--deck-chip);
+        border-color: #CBD5E1;
+    }
+
+.filter-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--deck-pill);
+    background: var(--deck-primary);
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 800;
+}
+
+/* ---------------- Popovers (Filters & Passed) ---------------- */
+.deck-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 260px;
+    background: var(--deck-surface);
+    border: 1px solid var(--deck-border);
+    border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(15, 35, 50, .14);
+    padding: 14px;
+    z-index: 30;
+}
+
+.deck-popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: .84rem;
+    color: var(--deck-text);
+}
+
+.deck-link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--deck-primary);
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+    .deck-link-btn:hover {
+        text-decoration: underline;
+    }
+
+.deck-field-label {
+    display: block;
+    font-size: .76rem;
+    font-weight: 600;
+    color: var(--deck-muted);
+    margin-bottom: 4px;
+}
+
+.deck-select {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--deck-border);
+    background: var(--deck-surface);
+    color: var(--deck-text);
+    font-size: .82rem;
+    margin-bottom: 10px;
+}
+
+.deck-check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    color: var(--deck-text);
+    cursor: pointer;
+    margin: 0;
+}
+
+.deck-passed-list {
+    max-height: 210px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.deck-passed-item {
+    display: flex;
+    flex-direction: column;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--deck-chip);
+    font-size: .8rem;
+}
+
+    .deck-passed-item strong {
+        color: var(--deck-text);
+        font-weight: 700;
+    }
+
+    .deck-passed-item span {
+        color: var(--deck-muted);
+        font-size: .73rem;
+    }
+
+.deck-popover-empty {
+    margin: 0;
+    font-size: .8rem;
+    color: var(--deck-muted);
+}
+
+/* ---------------- Progress Bar & Passed Pill Row ---------------- */
+.deck-progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: #F8FAFC;
+    border: 1px solid var(--deck-border);
+}
+
+.deck-progress-meta {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.deck-progress-text {
+    font-size: .76rem;
+    font-weight: 600;
+    color: var(--deck-muted);
+}
+
+.deck-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--deck-pill);
+    background: #E2E8F0;
+    overflow: hidden;
+}
+
+.deck-progress-fill {
+    height: 100%;
+    border-radius: var(--deck-pill);
+    background: var(--deck-primary);
+    transition: width .25s ease;
+}
+
+.deck-passed-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 11px;
+    border-radius: var(--deck-pill);
+    border: 1px solid var(--deck-border);
+    background: var(--deck-surface);
+    color: var(--deck-muted);
+    font-size: .76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+    .deck-passed-pill:hover {
+        background: var(--deck-chip);
+        color: var(--deck-text);
+    }
+
+/* ---------------- Swipe Stage & Card Stack ---------------- */
 .deck-stage {
     position: relative;
-    height: clamp(450px, 58vh, 530px);
-    width: min(100%, 440px);
+    height: clamp(430px, 55vh, 500px);
+    width: min(100%, 430px);
     margin: 0 auto 18px;
     touch-action: pan-y;
 }
@@ -130,10 +363,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Plus Jakarta Sans','Inter',sans-serif;
-    font-size: 5.2rem;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 5rem;
     font-weight: 800;
-    color: rgba(255,255,255,.92);
+    color: rgba(255, 255, 255, .92);
     padding-bottom: 96px;
     pointer-events: none;
 }
@@ -153,10 +386,10 @@
     display: inline-flex;
     align-items: center;
     padding: 5px 12px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--deck-pill);
     background: #0B2538;
     color: #fff;
-    font-family: 'Plus Jakarta Sans','Inter',sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-size: .72rem;
     font-weight: 800;
     letter-spacing: .06em;
@@ -167,8 +400,8 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    border: 1.5px solid rgba(255,255,255,.55);
-    background: rgba(11,37,56,.72);
+    border: 1.5px solid rgba(255, 255, 255, .55);
+    background: rgba(11, 37, 56, .72);
     color: #fff;
     font-weight: 800;
     font-size: .95rem;
@@ -189,7 +422,7 @@
     bottom: 0;
     padding: 64px 20px 20px;
     z-index: 3;
-    background: linear-gradient(to top, rgba(8,22,34,.96) 0%, rgba(8,22,34,.78) 58%, rgba(8,22,34,0) 100%);
+    background: linear-gradient(to top, rgba(8, 22, 34, .96) 0%, rgba(8, 22, 34, .78) 58%, rgba(8, 22, 34, 0) 100%);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -197,19 +430,19 @@
 
 .swipe-card-name {
     color: #fff;
-    font-size: 1.65rem;
+    font-size: 1.6rem;
     font-weight: 800;
     line-height: 1.15;
 }
 
 .swipe-card-sub {
-    color: rgba(255,255,255,.88);
+    color: rgba(255, 255, 255, .88);
     font-size: .9rem;
     font-weight: 500;
 }
 
 .swipe-card-bio {
-    color: rgba(255,255,255,.86);
+    color: rgba(255, 255, 255, .86);
     font-size: .83rem;
     line-height: 1.45;
     margin: 2px 0 4px;
@@ -229,8 +462,8 @@
     display: inline-flex;
     align-items: center;
     padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    background: rgba(255,255,255,.2);
+    border-radius: var(--deck-pill);
+    background: rgba(255, 255, 255, .2);
     color: #fff;
     font-size: .74rem;
     font-weight: 600;
@@ -241,10 +474,10 @@
     align-items: center;
     align-self: flex-start;
     padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    background: rgba(11,37,56,.78);
-    border: 1px solid rgba(255,255,255,.24);
-    color: rgba(255,255,255,.92);
+    border-radius: var(--deck-pill);
+    background: rgba(11, 37, 56, .78);
+    border: 1px solid rgba(255, 255, 255, .24);
+    color: rgba(255, 255, 255, .92);
     font-size: .72rem;
     font-weight: 600;
 }
@@ -254,7 +487,7 @@
     top: 58px;
     padding: 6px 14px;
     border-radius: 10px;
-    font-family: 'Plus Jakarta Sans','Inter',sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-size: 1rem;
     font-weight: 800;
     letter-spacing: .06em;
@@ -280,6 +513,7 @@
         transform: rotate(10deg);
     }
 
+/* ---------------- Action Controls & Ballot CTA ---------------- */
 .deck-circle-row {
     display: flex;
     align-items: flex-end;
@@ -298,28 +532,28 @@
 .deck-circle-label {
     font-size: .76rem;
     font-weight: 600;
-    color: var(--muted);
+    color: var(--deck-muted);
 }
 
 .deck-circle-sm {
     width: 46px;
     height: 46px;
     border-radius: 50%;
-    border: 1.5px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
+    border: 1.5px solid var(--deck-border);
+    background: var(--deck-surface);
+    color: var(--deck-text);
     font-size: 1rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(20,33,43,.08);
+    box-shadow: 0 4px 12px rgba(20, 33, 43, .08);
     transition: background-color .15s ease, transform .12s ease;
 }
 
     .deck-circle-sm:hover:not(:disabled) {
-        background: var(--chip);
+        background: var(--deck-chip);
         transform: translateY(-1px);
     }
 
@@ -328,9 +562,10 @@
         cursor: not-allowed;
     }
 
-.deck-circle-pass, .deck-circle-match {
-    width: 64px;
-    height: 64px;
+.deck-circle-pass,
+.deck-circle-match {
+    width: 62px;
+    height: 62px;
     border-radius: 50%;
     border: 0;
     color: #fff;
@@ -340,7 +575,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 10px 22px rgba(20,33,43,.18);
+    box-shadow: 0 10px 22px rgba(20, 33, 43, .18);
     transition: transform .12s ease, background-color .15s ease;
 }
 
@@ -362,7 +597,8 @@
         transform: scale(1.06);
     }
 
-    .deck-circle-pass:disabled, .deck-circle-match:disabled {
+    .deck-circle-pass:disabled,
+    .deck-circle-match:disabled {
         opacity: .45;
         cursor: not-allowed;
         transform: none;
@@ -371,9 +607,31 @@
 .deck-kbd-hints {
     text-align: center;
     font-size: .76rem;
-    color: var(--muted);
-    margin: 0;
+    color: var(--deck-muted);
+    margin: 0 0 14px;
 }
+
+.deck-ballot-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: #0B2538;
+    color: #fff;
+    font-weight: 700;
+    font-size: .9rem;
+    text-decoration: none;
+    transition: background-color .15s ease, transform .12s ease;
+}
+
+    .deck-ballot-cta:hover {
+        background: #133650;
+        color: #fff;
+        transform: translateY(-1px);
+    }
 
 .deck-empty {
     position: absolute;
@@ -385,11 +643,281 @@
     text-align: center;
     gap: 8px;
     padding: 24px;
-    border: 2px dashed var(--border);
+    border: 2px dashed var(--deck-border);
     border-radius: 26px;
-    color: var(--muted);
+    color: var(--deck-muted);
 }
 
+/* ---------------- Right-Hand Detail Pane ---------------- */
+.deck-detail-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.deck-side-card {
+    background: var(--deck-surface);
+    border: 1px solid var(--deck-border);
+    border-radius: 22px;
+    box-shadow: var(--deck-shadow);
+    padding: 18px 20px;
+}
+
+.ballot-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.side-card-title {
+    margin: 0;
+    font-size: .95rem;
+    font-weight: 800;
+    color: var(--deck-text);
+}
+
+.ballot-summary-link {
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--deck-primary);
+    text-decoration: none;
+}
+
+    .ballot-summary-link:hover {
+        text-decoration: underline;
+    }
+
+.ballot-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ballot-slot-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 6px;
+    border-radius: 12px;
+    background: #F8FAFC;
+    border: 1px solid var(--deck-border);
+    text-align: center;
+}
+
+    .ballot-slot-box.is-full {
+        background: var(--success-bg);
+        border-color: #B7E4D0;
+    }
+
+.ballot-slot-label {
+    font-size: .71rem;
+    font-weight: 600;
+    color: var(--deck-muted);
+}
+
+.ballot-slot-val {
+    font-size: .9rem;
+    font-weight: 800;
+    color: var(--deck-text);
+}
+
+.ballot-slot-box.is-full .ballot-slot-val {
+    color: var(--success);
+}
+
+.ballot-overall-track {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--deck-pill);
+    background: #E2E8F0;
+    overflow: hidden;
+}
+
+.ballot-overall-fill {
+    height: 100%;
+    border-radius: var(--deck-pill);
+    background: var(--success);
+    transition: width .25s ease;
+}
+
+/* ---------------- Candidate Quick Glance Card ---------------- */
+.qg-eyebrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.qg-eyebrow {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--deck-muted);
+}
+
+.qg-pos-tag {
+    padding: 3px 9px;
+    border-radius: var(--deck-pill);
+    background: var(--deck-chip);
+    color: var(--deck-text);
+    font-size: .72rem;
+    font-weight: 700;
+}
+
+.qg-name {
+    margin: 0 0 2px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--deck-text);
+    line-height: 1.2;
+}
+
+.qg-party {
+    margin: 0 0 12px;
+    font-size: .85rem;
+    font-weight: 500;
+    color: var(--deck-muted);
+}
+
+.qg-integrity-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.qg-integrity-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--deck-pill);
+    background: #F1F5F9;
+    border: 1px solid var(--deck-border);
+    color: var(--deck-text);
+    font-size: .76rem;
+    font-weight: 700;
+}
+
+    .qg-integrity-pill.is-verified {
+        background: var(--success-bg);
+        border-color: #B7E4D0;
+        color: var(--success);
+    }
+
+.qg-help-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--deck-border);
+    background: var(--deck-surface);
+    color: var(--deck-muted);
+    font-size: .75rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+    .qg-help-btn:hover {
+        background: var(--deck-chip);
+        color: var(--deck-text);
+    }
+
+.qg-tooltip {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #0B2538;
+    color: #fff;
+    font-size: .76rem;
+    line-height: 1.4;
+    box-shadow: 0 10px 24px rgba(11, 37, 56, .22);
+    z-index: 20;
+}
+
+.qg-section-label {
+    display: block;
+    font-size: .74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--deck-muted);
+    margin-bottom: 6px;
+}
+
+.qg-bio {
+    margin: 0 0 14px;
+    font-size: .85rem;
+    line-height: 1.55;
+    color: var(--deck-text);
+}
+
+.qg-platforms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.qg-platform-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--deck-pill);
+    background: var(--deck-chip);
+    color: var(--deck-text);
+    font-size: .76rem;
+    font-weight: 600;
+}
+
+.qg-profile-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--deck-primary);
+    background: transparent;
+    color: var(--deck-primary);
+    font-size: .84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+    .qg-profile-btn:hover {
+        background: var(--deck-primary);
+        color: #fff;
+    }
+
+.qg-empty {
+    text-align: center;
+    padding: 18px 8px;
+    color: var(--deck-muted);
+}
+
+    .qg-empty strong {
+        display: block;
+        color: var(--deck-text);
+        font-size: .92rem;
+        margin-bottom: 6px;
+    }
+
+    .qg-empty p {
+        margin: 0;
+        font-size: .82rem;
+        line-height: 1.45;
+    }
+
+/* ---------------- Toast ---------------- */
 .deck-toast {
     position: fixed;
     left: 50%;
@@ -399,11 +927,19 @@
     background: #0B2538;
     color: #fff;
     padding: 10px 16px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--deck-pill);
     font-size: .86rem;
     font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
     max-width: 92vw;
+}
+
+/* ---------------- Responsive Breakpoints ---------------- */
+@media (max-width: 900px) {
+    .deck-shell {
+        grid-template-columns: 1fr;
+        max-width: 560px;
+    }
 }
 
 @media (max-width: 600px) {
@@ -431,7 +967,8 @@
         margin-bottom: 8px;
     }
 
-    .deck-circle-pass, .deck-circle-match {
+    .deck-circle-pass,
+    .deck-circle-match {
         width: 54px;
         height: 54px;
     }
@@ -446,16 +983,4 @@
     .swipe-card {
         transition: none;
     }
-}
-/* Fallbacks in case site.css uses different variable names */
-.deck-workspace .pos-pill { color: #4E5E6C; background: transparent; }
-.deck-workspace .pos-pill:hover { background: #EEF2F5; color: #14212B; }
-.deck-workspace .pos-pill.active { background: #0F6B5A; border-color: #0F6B5A; color: #FFFFFF; }
-.deck-workspace .slot-counter { background: #F2B632; color: #1F2937; }
-.deck-workspace .pos-pill.is-full .slot-counter { background: #E3F4EC; color: #1E7B57; }
-.deck-workspace { background: #FFFFFF; border: 1px solid #E3E8EE; }
-.deck-shell {
-    width: 100%;
-    max-width: 560px;
-    margin: 0 auto; /* this is what centers it */
 }

@@ -1,6 +1,7 @@
 ﻿@{
     ViewData["Title"] = "Swipe Deck";
     var mock = (bool)(ViewData["Mock"] ?? false);
+    var ballotUrl = Url.Action("Index", "Home") + "#ballot";
 }
 
 @section Styles {
@@ -11,42 +12,144 @@
 @Html.AntiForgeryToken()
 
 <div class="container">
-  <div class="deck-shell" style="grid-template-columns: minmax(0, 1fr); max-width: 560px;">
-    <div class="deck-workspace" id="deckRoot" data-mock="@(mock ? "true" : "false")">
+    <div class="deck-shell">
+        <!-- Left Column: Swipe Workspace -->
+        <div class="deck-workspace" id="deckRoot" data-mock="@(mock ? "true" : "false")">
 
-      <div class="deck-pos-row" role="group" aria-label="Filter by position">
-        <button type="button" class="pos-pill active" data-pos="">All</button>
-        <button type="button" class="pos-pill" data-pos="President">President <span class="slot-counter" data-count="pres">0/1</span></button>
-        <button type="button" class="pos-pill" data-pos="Vice President">Vice President <span class="slot-counter" data-count="vp">0/1</span></button>
-        <button type="button" class="pos-pill" data-pos="Senator">Senator <span class="slot-counter" data-count="sen">0/12</span></button>
-      </div>
+            <div class="deck-top-bar">
+                <div class="deck-pos-row" role="group" aria-label="Filter by position">
+                    <button type="button" class="pos-pill active" data-pos="">All</button>
+                    <button type="button" class="pos-pill" data-pos="President">
+                        President <span class="slot-counter" data-count="pres">0/1</span>
+                    </button>
+                    <button type="button" class="pos-pill" data-pos="Vice President">
+                        Vice President <span class="slot-counter" data-count="vp">0/1</span>
+                    </button>
+                    <button type="button" class="pos-pill" data-pos="Senator">
+                        Senator <span class="slot-counter" data-count="sen">0/12</span>
+                    </button>
+                </div>
 
-      <div class="deck-stage" id="deckStage" aria-live="off"></div>
+                <div class="deck-filter-wrap">
+                    <button type="button" class="deck-filter-btn" id="deckFilterBtn"
+                            aria-expanded="false" aria-controls="deckFilterPopover">
+                        <span aria-hidden="true">⚙</span>
+                        <span>Filters</span>
+                        <span class="filter-badge" id="deckFilterBadge" hidden>0</span>
+                    </button>
 
-      <div class="deck-circle-row">
-        <div class="deck-circle-wrap">
-          <button type="button" class="deck-circle-sm" id="deckUndoBtn" disabled title="Undo (coming in #26)" aria-label="Undo">↶</button>
-          <span class="deck-circle-label">Undo</span>
+                    <div class="deck-popover deck-filter-popover" id="deckFilterPopover" hidden>
+                        <div class="deck-popover-head">
+                            <strong>Filter Deck</strong>
+                            <button type="button" class="deck-link-btn" id="deckFilterReset">Reset</button>
+                        </div>
+
+                        <label class="deck-field-label" for="deckPartyFilter">Political Party</label>
+                        <select id="deckPartyFilter" class="deck-select">
+                            <option value="">All parties</option>
+                        </select>
+
+                        <label class="deck-check-row" for="deckVerifiedOnly">
+                            <input type="checkbox" id="deckVerifiedOnly" />
+                            <span>Verified integrity records only</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="deck-progress-row">
+                <div class="deck-progress-meta">
+                    <span class="deck-progress-text" id="deckProgressText">0 of 0 reviewed</span>
+                    <div class="deck-progress-track" aria-hidden="true">
+                        <div class="deck-progress-fill" id="deckProgressFill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="deck-passed-wrap">
+                    <button type="button" class="deck-passed-pill" id="deckPassedBtn"
+                            aria-expanded="false" aria-controls="deckPassedPopover">
+                        Passed (<span id="deckPassedCount">0</span>)
+                    </button>
+
+                    <div class="deck-popover deck-passed-popover" id="deckPassedPopover" hidden>
+                        <div class="deck-popover-head">
+                            <strong>Passed This Session</strong>
+                        </div>
+                        <div class="deck-passed-list" id="deckPassedList">
+                            <p class="deck-popover-empty">No candidates passed yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="deck-stage" id="deckStage" aria-live="off"></div>
+
+            <div class="deck-circle-row">
+                <div class="deck-circle-wrap">
+                    <button type="button" class="deck-circle-sm" id="deckUndoBtn" disabled title="Undo (coming in #26)" aria-label="Undo">↶</button>
+                    <span class="deck-circle-label">Undo</span>
+                </div>
+                <div class="deck-circle-wrap">
+                    <button type="button" class="deck-circle-pass" id="deckPassBtn" disabled title="Pass (Left Arrow)" aria-label="Pass">✕</button>
+                    <span class="deck-circle-label">Pass</span>
+                </div>
+                <div class="deck-circle-wrap">
+                    <button type="button" class="deck-circle-match" id="deckMatchBtn" disabled title="Match (Right Arrow)" aria-label="Match">♥</button>
+                    <span class="deck-circle-label">Match</span>
+                </div>
+                <div class="deck-circle-wrap">
+                    <button type="button" class="deck-circle-sm" id="deckProfBtn" disabled title="Full profile (I)" aria-label="View full profile">i</button>
+                    <span class="deck-circle-label">Profile</span>
+                </div>
+            </div>
+
+            <p class="deck-kbd-hints">Keyboard: ← Pass · → Match · I Profile</p>
+
+            <a class="deck-ballot-cta" href="@ballotUrl">
+                Review My Ballot · <span id="deckTotalSelected">0</span> selected
+            </a>
+
+            <div class="deck-toast" id="deckToast" role="status" aria-live="polite" hidden></div>
         </div>
-        <div class="deck-circle-wrap">
-          <button type="button" class="deck-circle-pass" id="deckPassBtn" disabled title="Pass (Left Arrow)" aria-label="Pass">✕</button>
-          <span class="deck-circle-label">Pass</span>
-        </div>
-        <div class="deck-circle-wrap">
-          <button type="button" class="deck-circle-match" id="deckMatchBtn" disabled title="Match (Right Arrow)" aria-label="Match">♥</button>
-          <span class="deck-circle-label">Match</span>
-        </div>
-        <div class="deck-circle-wrap">
-          <button type="button" class="deck-circle-sm" id="deckProfBtn" disabled title="Full profile (I)" aria-label="View full profile">i</button>
-          <span class="deck-circle-label">Profile</span>
-        </div>
-      </div>
 
-      <p class="deck-kbd-hints">Keyboard: ← Pass · → Match · I Profile</p>
+        <!-- Right Column: Ballot Summary & Candidate Quick Glance -->
+        <aside class="deck-detail-pane" aria-label="Ballot summary and candidate details">
+            <section class="deck-side-card ballot-summary-card">
+                <div class="ballot-summary-head">
+                    <h2 class="side-card-title">Current Ballot</h2>
+                    <a class="ballot-summary-link" href="@ballotUrl">
+                        My Ballot (<span id="sideBallotTotal">0</span>/14) &rarr;
+                    </a>
+                </div>
 
-      <div class="deck-toast" id="deckToast" role="status" aria-live="polite" hidden></div>
+                <div class="ballot-slot-grid">
+                    <div class="ballot-slot-box" id="sidePresBox">
+                        <span class="ballot-slot-label">President</span>
+                        <strong class="ballot-slot-val" id="sidePresCount">0/1</strong>
+                    </div>
+                    <div class="ballot-slot-box" id="sideVpBox">
+                        <span class="ballot-slot-label">Vice Pres.</span>
+                        <strong class="ballot-slot-val" id="sideVpCount">0/1</strong>
+                    </div>
+                    <div class="ballot-slot-box" id="sideSenBox">
+                        <span class="ballot-slot-label">Senators</span>
+                        <strong class="ballot-slot-val" id="sideSenCount">0/12</strong>
+                    </div>
+                </div>
+
+                <div class="ballot-overall-track" aria-hidden="true">
+                    <div class="ballot-overall-fill" id="sideBallotFill" style="width: 0%;"></div>
+                </div>
+            </section>
+
+            <section class="deck-side-card quick-glance-card" id="quickGlanceCard" aria-live="polite">
+                <div class="qg-empty">
+                    <strong>Candidate Quick Glance</strong>
+                    <p>Select or swipe a candidate card to inspect their full bio, integrity record, and platforms.</p>
+                </div>
+            </section>
+        </aside>
     </div>
-  </div>
 </div>
 
 @section Scripts {
