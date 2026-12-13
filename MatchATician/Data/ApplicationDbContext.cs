@@ -38,6 +38,11 @@ namespace MatchATician.Data
             builder.Entity<Credential>()
                 .HasIndex(credential => new { credential.CandidateId, credential.Title })
                 .IsUnique();
+
+            builder.Entity<Slate>()
+                .HasIndex(s => s.ShareToken)
+                .IsUnique()
+                .HasFilter("[ShareToken] IS NOT NULL");
         }
     }
 }

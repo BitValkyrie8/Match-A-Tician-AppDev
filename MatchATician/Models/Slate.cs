@@ -17,6 +17,9 @@ namespace MatchATician.Models
 
         public SlateStatus Status { get; set; } = SlateStatus.Draft;
 
+        [MaxLength(64)]
+        public string? ShareToken { get; set; }
+
         public ICollection<SlatePick> SlatePicks { get; set; } = new List<SlatePick>();
     }
 }

@@ -1,4 +1,5 @@
-﻿using MatchATician.Data;
+﻿using System.Security.Cryptography;
+using MatchATician.Data;
 using MatchATician.Models;
 using MatchATician.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -33,6 +34,92 @@ namespace MatchATician.Controllers
         [HttpGet("Ballot/Sample")]
         public Task<IActionResult> Sample() => BuildBallotAsync();
 
+        // GET /s/{shareToken} — Public read-only shared sample ballot
+        [AllowAnonymous]
+        [HttpGet("/s/{shareToken}")]
+        public async Task<IActionResult> Shared(string shareToken)
+        {
+            if (string.IsNullOrWhiteSpace(shareToken))
+            {
+                return NotFound();
+            }
+
+            var normalizedToken = shareToken.Trim();
+            var slate = await _db.Slates
+                .AsNoTracking()
+                .Include(s => s.SlatePicks)
+                    .ThenInclude(sp => sp.Candidate)
+                        .ThenInclude(c => c.CandidatePlatforms)
+                            .ThenInclude(cp => cp.Platform)
+                .FirstOrDefaultAsync(s => s.ShareToken == normalizedToken);
+
+            if (slate == null)
+            {
+                return NotFound();
+            }
+
+            var viewModel = BuildSampleBallotViewModel(
+                slate,
+                voterName: "Shared Voter Slate",
+                isReadOnlySharedView: true,
+                shareUrl: null);
+
+            return View("Shared", viewModel);
+        }
+
+        // POST /Ballot/share — Generate or return existing shareable link
+        [HttpPost("/Ballot/share")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateShareLink()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
+
+            var slate = await _db.Slates
+                .Include(s => s.SlatePicks)
+                .FirstOrDefaultAsync(s => s.UserId == userId);
+
+            if (slate == null || !slate.SlatePicks.Any())
+            {
+                TempData["BallotMessage"] = "Add at least one candidate to your ballot before generating a share link.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (string.IsNullOrWhiteSpace(slate.ShareToken))
+            {
+                slate.ShareToken = await GenerateUniqueShareTokenAsync();
+                await _db.SaveChangesAsync();
+            }
+
+            TempData["BallotMessage"] = "Shareable read-only link is ready.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST /Ballot/share/revoke — Invalidate current share link
+        [HttpPost("/Ballot/share/revoke")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RevokeShareLink()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
+
+            var slate = await _db.Slates.FirstOrDefaultAsync(s => s.UserId == userId);
+            if (slate != null && !string.IsNullOrWhiteSpace(slate.ShareToken))
+            {
+                slate.ShareToken = null;
+                await _db.SaveChangesAsync();
+                TempData["BallotMessage"] = "Share link revoked. Anyone with the old link will no longer have access.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
         private async Task<IActionResult> BuildBallotAsync()
         {
             var userId = _userManager.GetUserId(User);
@@ -50,6 +137,25 @@ namespace MatchATician.Controllers
                             .ThenInclude(cp => cp.Platform)
                 .FirstOrDefaultAsync(s => s.UserId == userId);
 
+            string? shareUrl = !string.IsNullOrWhiteSpace(slate?.ShareToken)
+                ? Url.Action(nameof(Shared), "Ballot", new { shareToken = slate!.ShareToken }, Request.Scheme)
+                : null;
+
+            var viewModel = BuildSampleBallotViewModel(
+                slate,
+                voterName: user?.UserName ?? User.Identity?.Name ?? "Voter",
+                isReadOnlySharedView: false,
+                shareUrl: shareUrl);
+
+            return View("Sample", viewModel);
+        }
+
+        private SampleBallotViewModel BuildSampleBallotViewModel(
+            Slate? slate,
+            string voterName,
+            bool isReadOnlySharedView,
+            string? shareUrl)
+        {
             var activeCandidates = slate?.SlatePicks
                 .Where(sp => sp.Candidate != null && !sp.Candidate.IsDeleted)
                 .Select(sp => sp.Candidate)
@@ -66,12 +172,15 @@ namespace MatchATician.Controllers
             int maxVp = _ballotRules.GetMaxAllowed(BallotPosition.VicePresident);
             int maxSen = _ballotRules.GetMaxAllowed(BallotPosition.Senator);
 
-            var viewModel = new SampleBallotViewModel
+            return new SampleBallotViewModel
             {
                 SlateTitle = string.IsNullOrWhiteSpace(slate?.Title) ? "My 2026 Sample Ballot" : slate.Title,
                 SlateId = slate?.Id,
                 Status = slate?.Status ?? SlateStatus.Draft,
-                VoterName = user?.UserName ?? User.Identity?.Name ?? "Voter",
+                ShareToken = slate?.ShareToken,
+                ShareUrl = shareUrl,
+                IsReadOnlySharedView = isReadOnlySharedView,
+                VoterName = voterName,
                 GeneratedAt = DateTime.Now,
                 PresidentCount = slotCounts.Pres,
                 PresidentMax = maxPres,
@@ -101,8 +210,24 @@ namespace MatchATician.Controllers
                         activeCandidates)
                 }
             };
+        }
 
-            return View(viewModel);
+        private async Task<string> GenerateUniqueShareTokenAsync()
+        {
+            while (true)
+            {
+                // 12 random bytes -> 16-char URL-safe base64 token
+                var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(12))
+                    .Replace('+', '-')
+                    .Replace('/', '_')
+                    .TrimEnd('=');
+
+                bool exists = await _db.Slates.AnyAsync(s => s.ShareToken == token);
+                if (!exists)
+                {
+                    return token;
+                }
+            }
         }
 
         [HttpPost("/Ballot/picks/{candidateId:int}/remove")]
