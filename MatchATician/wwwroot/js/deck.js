@@ -1,5 +1,5 @@
 ﻿/* deck.js — swipe deck: Pointer Events drag, MATCH/PASS stamps, filters, progress,
-   Ballot Summary & Candidate Quick Glance pane (#24, #25)
+   Ballot Summary, Candidate Quick Glance, and Slot-Full Replace Modal (#24, #25, #31)
    Runs against wwwroot/data/deck.mock.json when #deckRoot[data-mock="true"], else the live /api/deck. */
 (function () {
     'use strict';
@@ -44,6 +44,17 @@
     var sideSenBox = document.getElementById('sideSenBox');
     var sideFillEl = document.getElementById('sideBallotFill');
 
+    /* Ticket #31: Slot-Full Replace Modal elements */
+    var replaceModal = document.getElementById('deckReplaceModal');
+    var replaceModalBadge = document.getElementById('replaceModalBadge');
+    var replaceModalTitle = document.getElementById('replaceModalTitle');
+    var replaceModalSub = document.getElementById('replaceModalSubtitle');
+    var replaceModalList = document.getElementById('replaceModalList');
+    var replaceModalError = document.getElementById('replaceModalError');
+    var replaceModalClose = document.getElementById('replaceModalClose');
+    var replaceModalCancel = document.getElementById('replaceModalCancel');
+    var replaceModalConfirm = document.getElementById('replaceModalConfirm');
+
     var state = {
         allCandidates: [],
         candidates: [],
@@ -56,6 +67,16 @@
         passedList: [],
         busy: false
     };
+
+    var replaceState = {
+        open: false,
+        incoming: null,
+        existingPicks: [],
+        selectedRemoveId: null,
+        submitting: false,
+        lastFocused: null
+    };
+
     var LIMITS = { pres: 1, vp: 1, sen: 12 };
 
     /* ---------------- tiny helpers ---------------- */
@@ -72,7 +93,7 @@
     function toast(msg) {
         toastEl.textContent = msg; toastEl.hidden = false;
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2600);
+        toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2800);
     }
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function posKey(position) { return position === 'President' ? 'pres' : position === 'Vice President' ? 'vp' : 'sen'; }
@@ -107,6 +128,22 @@
                     picks[c.position].push(c);
                 }
                 decided[id] = decision;
+                return { counts: counts() };
+            },
+            replace: async function (newCandidateId, removeCandidateId) {
+                await sleep(100);
+                var newCand = cache.candidates.find(function (x) { return String(x.id) === String(newCandidateId); });
+                if (!newCand) throw new Api.ApiError(404, { message: 'Candidate not found.' });
+
+                var slotList = picks[newCand.position] || [];
+                var idx = slotList.findIndex(function (p) { return String(p.id) === String(removeCandidateId); });
+                if (idx === -1) throw new Api.ApiError(400, { message: 'Selected pick was not found in this slot.' });
+
+                var removed = slotList.splice(idx, 1)[0];
+                delete decided[removed.id];
+
+                slotList.push(newCand);
+                decided[newCand.id] = 'Match';
                 return { counts: counts() };
             }
         };
@@ -349,7 +386,7 @@
         var passStamp = card.querySelector('.swipe-stamp.pass');
 
         card.addEventListener('pointerdown', function (e) {
-            if (state.busy || e.target.closest('button')) return;
+            if (state.busy || replaceState.open || e.target.closest('button')) return;
             dragging = true; startX = e.clientX; dx = 0;
             card.classList.add('dragging');
             try { card.setPointerCapture(e.pointerId); } catch (err) { }
@@ -374,9 +411,190 @@
         card.addEventListener('pointercancel', end);
     }
 
+    /* ---------------- Ticket #31: Slot-Full Replace Modal ---------------- */
+    function selectReplacePick(pickId) {
+        replaceState.selectedRemoveId = pickId;
+        if (!replaceModalList) return;
+
+        replaceModalList.querySelectorAll('.replace-pick-item').forEach(function (btn) {
+            var isSel = btn.getAttribute('data-pick-id') === String(pickId);
+            btn.classList.toggle('is-selected', isSel);
+            btn.setAttribute('aria-checked', String(isSel));
+        });
+
+        if (replaceModalConfirm) replaceModalConfirm.disabled = false;
+        if (replaceModalError) replaceModalError.hidden = true;
+    }
+
+    function openReplaceModal(cand, body) {
+        if (!replaceModal) {
+            toast((body && body.message) || 'That slot is full.');
+            return;
+        }
+
+        replaceState.lastFocused = document.activeElement;
+        replaceState.open = true;
+        replaceState.incoming = cand;
+        replaceState.existingPicks = (body && body.existingPicks) || [];
+        replaceState.selectedRemoveId = null;
+        replaceState.submitting = false;
+
+        var posName = (body && body.position) || cand.position || 'Ballot';
+        var limit = LIMITS[posKey(posName)] || 1;
+
+        if (replaceModalBadge) replaceModalBadge.textContent = posName + ' Slot Full (' + limit + '/' + limit + ')';
+        if (replaceModalTitle) replaceModalTitle.textContent = 'Swap in ' + cand.name + '?';
+
+        if (replaceModalSub) {
+            replaceModalSub.innerHTML = '';
+            replaceModalSub.appendChild(document.createTextNode('Your '));
+            replaceModalSub.appendChild(el('strong', null, posName));
+            replaceModalSub.appendChild(document.createTextNode(
+                limit === 1
+                    ? ' slot is already filled. Choose your current pick below to swap them out for '
+                    : ' slots are full (' + limit + ' of ' + limit + '). Select one current pick below to replace with '
+            ));
+            replaceModalSub.appendChild(el('strong', null, cand.name));
+            replaceModalSub.appendChild(document.createTextNode(':'));
+        }
+
+        if (replaceModalList) {
+            replaceModalList.innerHTML = '';
+            if (!replaceState.existingPicks.length) {
+                replaceModalList.appendChild(el('p', 'deck-popover-empty', 'Could not load your current picks for this slot.'));
+            } else {
+                replaceState.existingPicks.forEach(function (pick) {
+                    var item = el('button', 'replace-pick-item');
+                    item.type = 'button';
+                    item.setAttribute('role', 'radio');
+                    item.setAttribute('aria-checked', 'false');
+                    item.setAttribute('data-pick-id', String(pick.id));
+
+                    var info = el('div', 'replace-pick-info');
+                    info.appendChild(el('span', 'replace-pick-name', pick.name));
+                    info.appendChild(el('span', 'replace-pick-party', pick.party || 'Independent'));
+
+                    var radio = el('span', 'replace-pick-radio');
+                    radio.setAttribute('aria-hidden', 'true');
+
+                    item.appendChild(info);
+                    item.appendChild(radio);
+                    item.addEventListener('click', function () {
+                        if (!replaceState.submitting) selectReplacePick(pick.id);
+                    });
+                    replaceModalList.appendChild(item);
+                });
+
+                // Auto-select when there is only 1 slot (President / Vice President)
+                if (replaceState.existingPicks.length === 1) {
+                    selectReplacePick(replaceState.existingPicks[0].id);
+                }
+            }
+        }
+
+        if (replaceModalError) {
+            replaceModalError.hidden = true;
+            replaceModalError.textContent = '';
+        }
+        if (replaceModalConfirm) {
+            replaceModalConfirm.textContent = 'Replace Pick';
+            replaceModalConfirm.disabled = !replaceState.selectedRemoveId;
+        }
+        if (replaceModalCancel) replaceModalCancel.disabled = false;
+        if (replaceModalClose) replaceModalClose.disabled = false;
+
+        replaceModal.hidden = false;
+
+        var firstFocusable = replaceModalList && replaceModalList.querySelector('.replace-pick-item');
+        if (firstFocusable) firstFocusable.focus();
+        else if (replaceModalClose) replaceModalClose.focus();
+    }
+
+    function closeReplaceModal() {
+        if (!replaceModal || replaceState.submitting) return;
+        replaceState.open = false;
+        replaceState.incoming = null;
+        replaceState.existingPicks = [];
+        replaceState.selectedRemoveId = null;
+        replaceModal.hidden = true;
+        resetCard();
+
+        if (replaceState.lastFocused && typeof replaceState.lastFocused.focus === 'function') {
+            replaceState.lastFocused.focus();
+        }
+    }
+
+    async function confirmReplace() {
+        if (!replaceState.open || replaceState.submitting || !replaceState.incoming || !replaceState.selectedRemoveId) return;
+
+        replaceState.submitting = true;
+        if (replaceModalConfirm) {
+            replaceModalConfirm.disabled = true;
+            replaceModalConfirm.textContent = 'Replacing…';
+        }
+        if (replaceModalCancel) replaceModalCancel.disabled = true;
+        if (replaceModalClose) replaceModalClose.disabled = true;
+        if (replaceModalError) replaceModalError.hidden = true;
+
+        var incomingCand = replaceState.incoming;
+        var removeId = replaceState.selectedRemoveId;
+        var removedPick = replaceState.existingPicks.find(function (p) { return String(p.id) === String(removeId); });
+
+        try {
+            var result = await Source.replace(incomingCand.id, removeId);
+            if (result && result.counts) state.counts = result.counts;
+
+            replaceState.submitting = false;
+            if (replaceModalCancel) replaceModalCancel.disabled = false;
+            if (replaceModalClose) replaceModalClose.disabled = false;
+            closeReplaceModal();
+
+            state.busy = true;
+            var card = document.getElementById('activeSwipeCard');
+            if (card) {
+                card.classList.add('flying');
+                card.querySelector('.swipe-stamp.match').style.opacity = '1';
+                card.style.transform = 'translateX(420px) rotate(18deg)';
+                await sleep(FLY_MS);
+            }
+
+            state.allCandidates = state.allCandidates.filter(function (c) { return c.id !== incomingCand.id; });
+            state.reviewedInTab += 1;
+
+            applyFilters();
+            toast('Replaced ' + (removedPick ? removedPick.name : 'previous pick') + ' with ' + incomingCand.name);
+            renderDeck();
+        } catch (err) {
+            replaceState.submitting = false;
+            if (replaceModalConfirm) {
+                replaceModalConfirm.disabled = false;
+                replaceModalConfirm.textContent = 'Replace Pick';
+            }
+            if (replaceModalCancel) replaceModalCancel.disabled = false;
+            if (replaceModalClose) replaceModalClose.disabled = false;
+
+            if (replaceModalError) {
+                replaceModalError.textContent = (err && err.body && err.body.message) || 'Could not swap candidates. Please try again.';
+                replaceModalError.hidden = false;
+            }
+            console.error(err);
+        } finally {
+            state.busy = false;
+        }
+    }
+
+    if (replaceModalClose) replaceModalClose.addEventListener('click', closeReplaceModal);
+    if (replaceModalCancel) replaceModalCancel.addEventListener('click', closeReplaceModal);
+    if (replaceModalConfirm) replaceModalConfirm.addEventListener('click', confirmReplace);
+    if (replaceModal) {
+        replaceModal.addEventListener('click', function (e) {
+            if (e.target === replaceModal) closeReplaceModal();
+        });
+    }
+
     /* ---------------- decisions ---------------- */
     async function decide(decision) {
-        if (state.busy || !state.candidates.length) return;
+        if (state.busy || replaceState.open || !state.candidates.length) return;
         state.busy = true;
         var cand = state.candidates[0];
 
@@ -403,9 +621,7 @@
         } catch (err) {
             resetCard();
             if (err && err.status === 409) {
-                // TODO #31: atomic replace modal built from err.body.existingPicks + Api.replace(...)
-                toast((err.body && err.body.message) || 'That slot is full.');
-                console.info('409 existingPicks:', err.body && err.body.existingPicks);
+                openReplaceModal(cand, err.body);
             } else {
                 toast('Something went wrong. Please try again.');
                 console.error(err);
@@ -417,7 +633,7 @@
 
     function openProfile() {
         var cand = state.candidates[0];
-        if (!cand) return;
+        if (!cand || replaceState.open) return;
         if (typeof window.openCandidateProfile === 'function') {
             window.openCandidateProfile(cand.id, {
                 mode: 'deck',
@@ -520,7 +736,7 @@
 
     root.querySelectorAll('.pos-pill').forEach(function (pill) {
         pill.addEventListener('click', function () {
-            if (state.busy) return;
+            if (state.busy || replaceState.open) return;
             state.pos = pill.getAttribute('data-pos') || '';
             root.querySelectorAll('.pos-pill').forEach(function (p) { p.classList.toggle('active', p === pill); });
             closePopovers();
@@ -529,6 +745,10 @@
     });
 
     document.addEventListener('keydown', function (e) {
+        if (replaceState.open) {
+            if (e.key === 'Escape') { e.preventDefault(); closeReplaceModal(); }
+            return;
+        }
         var tag = (e.target && e.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
