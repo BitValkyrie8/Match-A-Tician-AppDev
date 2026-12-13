@@ -20,13 +20,13 @@
                 <div class="deck-pos-row" role="group" aria-label="Filter by position">
                     <button type="button" class="pos-pill active" data-pos="">All</button>
                     <button type="button" class="pos-pill" data-pos="President">
-                        President <span class="slot-counter" data-count="pres">0/1</span>
+                        President <span class="slot-counter" data-count="pres" aria-live="polite">0/1</span>
                     </button>
                     <button type="button" class="pos-pill" data-pos="Vice President">
-                        Vice President <span class="slot-counter" data-count="vp">0/1</span>
+                        Vice President <span class="slot-counter" data-count="vp" aria-live="polite">0/1</span>
                     </button>
                     <button type="button" class="pos-pill" data-pos="Senator">
-                        Senator <span class="slot-counter" data-count="sen">0/12</span>
+                        Senator <span class="slot-counter" data-count="sen" aria-live="polite">0/12</span>
                     </button>
                 </div>
 
@@ -149,6 +149,34 @@
                 </div>
             </section>
         </aside>
+    </div>
+</div>
+
+<!-- Ticket #31: Slot-Full Replace Modal -->
+<div class="deck-modal-backdrop" id="deckReplaceModal" hidden>
+    <div class="deck-modal-card" role="dialog" aria-modal="true"
+         aria-labelledby="replaceModalTitle" aria-describedby="replaceModalSubtitle">
+        <div class="deck-modal-head">
+            <div>
+                <span class="deck-modal-badge" id="replaceModalBadge">Ballot Slot Full</span>
+                <h2 class="deck-modal-title" id="replaceModalTitle">Replace a current pick?</h2>
+            </div>
+            <button type="button" class="deck-modal-close" id="replaceModalClose" aria-label="Close modal">✕</button>
+        </div>
+
+        <p class="deck-modal-sub" id="replaceModalSubtitle">
+            Choose one of your current picks below to swap out.
+        </p>
+
+        <div class="deck-modal-body">
+            <div class="replace-pick-list" id="replaceModalList" role="radiogroup" aria-labelledby="replaceModalTitle"></div>
+            <p class="deck-modal-error" id="replaceModalError" role="alert" hidden></p>
+        </div>
+
+        <div class="deck-modal-foot">
+            <button type="button" class="deck-modal-btn-cancel" id="replaceModalCancel">Keep Current Picks</button>
+            <button type="button" class="deck-modal-btn-confirm" id="replaceModalConfirm" disabled>Replace Pick</button>
+        </div>
     </div>
 </div>
 
