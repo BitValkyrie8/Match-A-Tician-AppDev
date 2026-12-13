@@ -1,5 +1,5 @@
 ﻿/* deck.js — swipe deck: Pointer Events drag, MATCH/PASS stamps, filters, progress,
-   Ballot Summary, Candidate Quick Glance, and Slot-Full Replace Modal (#24, #25, #31)
+   Ballot Summary, Candidate Quick Glance, Slot-Full Replace Modal, and Undo/Re-match (#24, #25, #26, #31)
    Runs against wwwroot/data/deck.mock.json when #deckRoot[data-mock="true"], else the live /api/deck. */
 (function () {
     'use strict';
@@ -12,6 +12,7 @@
     var FLY_MS = 220;
 
     var stage = document.getElementById('deckStage');
+    var undoBtn = document.getElementById('deckUndoBtn');
     var passBtn = document.getElementById('deckPassBtn');
     var matchBtn = document.getElementById('deckMatchBtn');
     var profBtn = document.getElementById('deckProfBtn');
@@ -62,9 +63,11 @@
         pos: '',
         partyFilter: '',
         verifiedOnly: false,
-        reviewedInTab: 0,
-        initialTabTotal: 0,
+        reviewedCount: 0,
+        totalCount: 0,
         passedList: [],
+        passedCount: 0,
+        canUndo: false,
         busy: false
     };
 
@@ -96,7 +99,15 @@
         toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2800);
     }
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-    function posKey(position) { return position === 'President' ? 'pres' : position === 'Vice President' ? 'vp' : 'sen'; }
+    function posKey(position) {
+        var p = String(position || '').toLowerCase();
+        if (p === 'president') return 'pres';
+        if (p === 'vice president' || p === 'vicepresident') return 'vp';
+        return 'sen';
+    }
+    function formatPositionLabel(position) {
+        return position === 'VicePresident' ? 'Vice President' : (position || '');
+    }
 
     function isVerifiedIntegrity(status) {
         var s = String(status || '').toLowerCase();
@@ -105,37 +116,56 @@
 
     /* ---------------- data source (mock or live) ---------------- */
     var Mock = (function () {
-        var cache = null, picks = { President: [], 'Vice President': [], Senator: [] }, decided = {};
+        var cache = null, picks = { President: [], 'Vice President': [], Senator: [] }, decided = {}, history = [];
         function counts() { return { pres: picks.President.length, vp: picks['Vice President'].length, sen: picks.Senator.length }; }
+        function passedCandidates() {
+            if (!cache) return [];
+            return cache.candidates.filter(function (c) { return decided[c.id] === 'Pass'; });
+        }
         return {
             getDeck: async function (position) {
                 if (!cache) cache = await (await fetch('/data/deck.mock.json')).json();
-                var list = cache.candidates.filter(function (c) { return !decided[c.id] && (!position || c.position === position); });
-                return { counts: counts(), candidates: list };
+                var list = cache.candidates.filter(function (c) { return !decided[c.id] && (!position || formatPositionLabel(c.position) === position); });
+                return {
+                    slots: counts(),
+                    reviewedCount: Object.keys(decided).length,
+                    totalCount: cache.candidates.length,
+                    passedCount: passedCandidates().length,
+                    canUndo: history.length > 0,
+                    candidates: list
+                };
             },
             decide: async function (id, decision) {
                 await sleep(80); // pretend network
                 var c = cache.candidates.find(function (x) { return x.id === id; });
                 if (decision === 'Match') {
-                    var k = posKey(c.position);
+                    var posLabel = formatPositionLabel(c.position);
+                    var k = posKey(posLabel);
                     if (counts()[k] >= LIMITS[k]) {   // simulate the server's 409
                         throw new Api.ApiError(409, {
-                            message: c.position + ' slots are full.',
-                            position: c.position,
-                            existingPicks: picks[c.position].map(function (p) { return { id: p.id, name: p.name, party: p.party }; })
+                            message: posLabel + ' slots are full.',
+                            position: posLabel,
+                            existingPicks: picks[posLabel].map(function (p) { return { id: p.id, name: p.name, party: p.party }; })
                         });
                     }
-                    picks[c.position].push(c);
+                    picks[posLabel].push(c);
                 }
                 decided[id] = decision;
-                return { counts: counts() };
+                history.push({ candidateId: id, candidateName: c.name, decision: decision, replacedCandidateId: null });
+                return {
+                    slots: counts(),
+                    reviewedCount: Object.keys(decided).length,
+                    passedCount: passedCandidates().length,
+                    canUndo: history.length > 0
+                };
             },
             replace: async function (newCandidateId, removeCandidateId) {
                 await sleep(100);
                 var newCand = cache.candidates.find(function (x) { return String(x.id) === String(newCandidateId); });
                 if (!newCand) throw new Api.ApiError(404, { message: 'Candidate not found.' });
 
-                var slotList = picks[newCand.position] || [];
+                var posLabel = formatPositionLabel(newCand.position);
+                var slotList = picks[posLabel] || [];
                 var idx = slotList.findIndex(function (p) { return String(p.id) === String(removeCandidateId); });
                 if (idx === -1) throw new Api.ApiError(400, { message: 'Selected pick was not found in this slot.' });
 
@@ -144,12 +174,74 @@
 
                 slotList.push(newCand);
                 decided[newCand.id] = 'Match';
-                return { counts: counts() };
+                history.push({ candidateId: newCand.id, candidateName: newCand.name, decision: 'Match', replacedCandidateId: removed.id });
+                return {
+                    slots: counts(),
+                    reviewedCount: Object.keys(decided).length,
+                    passedCount: passedCandidates().length,
+                    canUndo: history.length > 0
+                };
+            },
+            undo: async function () {
+                await sleep(80);
+                if (!history.length) throw new Api.ApiError(400, { message: 'No recent decision to undo.' });
+                var last = history.pop();
+                delete decided[last.candidateId];
+                var c = cache.candidates.find(function (x) { return x.id === last.candidateId; });
+                if (last.decision === 'Match' && c) {
+                    var posLabel = formatPositionLabel(c.position);
+                    picks[posLabel] = picks[posLabel].filter(function (p) { return p.id !== last.candidateId; });
+                    if (last.replacedCandidateId) {
+                        var restored = cache.candidates.find(function (x) { return x.id === last.replacedCandidateId; });
+                        if (restored) {
+                            picks[posLabel].push(restored);
+                            decided[restored.id] = 'Match';
+                        }
+                    }
+                }
+                return {
+                    undone: true,
+                    candidateId: last.candidateId,
+                    candidateName: last.candidateName,
+                    decision: last.decision,
+                    slots: counts(),
+                    reviewedCount: Object.keys(decided).length,
+                    passedCount: passedCandidates().length,
+                    canUndo: history.length > 0
+                };
+            },
+            getPassed: async function () {
+                return {
+                    passedCount: passedCandidates().length,
+                    candidates: passedCandidates()
+                };
+            },
+            restorePassed: async function (candidateId) {
+                if (decided[candidateId] === 'Pass') delete decided[candidateId];
+                history = history.filter(function (h) { return !(h.candidateId === candidateId && h.decision === 'Pass'); });
+                return {
+                    restored: true,
+                    candidateId: candidateId,
+                    slots: counts(),
+                    reviewedCount: Object.keys(decided).length,
+                    passedCount: passedCandidates().length,
+                    canUndo: history.length > 0
+                };
             }
         };
     })();
 
     var Source = USE_MOCK ? Mock : Api;
+
+    function syncMetaFromResponse(data) {
+        if (!data) return;
+        var slotObj = data.slots || data.counts;
+        if (slotObj) state.counts = slotObj;
+        if (typeof data.reviewedCount === 'number') state.reviewedCount = data.reviewedCount;
+        if (typeof data.totalCount === 'number') state.totalCount = data.totalCount;
+        if (typeof data.passedCount === 'number') state.passedCount = data.passedCount;
+        if (typeof data.canUndo === 'boolean') state.canUndo = data.canUndo;
+    }
 
     /* ---------------- filtering & progress ---------------- */
     function populatePartyOptions() {
@@ -176,7 +268,7 @@
         state.candidates = state.allCandidates.filter(function (c) {
             var party = c.party || 'Independent';
             if (state.partyFilter && party !== state.partyFilter) return false;
-            if (state.verifiedOnly && !isVerifiedIntegrity(c.integrityStatus)) return false;
+            if (state.verifiedOnly && !isVerifiedIntegrity(c.integrityStatus || c.integrityShort)) return false;
             return true;
         });
 
@@ -188,14 +280,16 @@
     }
 
     function updateProgressAndPassed() {
-        var total = Math.max(state.initialTabTotal, state.reviewedInTab + state.allCandidates.length);
-        var reviewed = state.reviewedInTab;
+        var total = Math.max(state.totalCount, state.reviewedCount + state.allCandidates.length);
+        var reviewed = state.reviewedCount;
         var pct = total > 0 ? Math.min(100, Math.round((reviewed / total) * 100)) : 0;
 
         if (progressText) progressText.textContent = reviewed + ' of ' + total + ' reviewed';
         if (progressFill) progressFill.style.width = pct + '%';
 
-        if (passedCountEl) passedCountEl.textContent = String(state.passedList.length);
+        var displayPassedCount = Math.max(state.passedCount, state.passedList.length);
+        if (passedCountEl) passedCountEl.textContent = String(displayPassedCount);
+
         if (passedListEl) {
             passedListEl.innerHTML = '';
             if (!state.passedList.length) {
@@ -203,11 +297,46 @@
             } else {
                 state.passedList.slice().reverse().forEach(function (c) {
                     var item = el('div', 'deck-passed-item');
-                    item.appendChild(el('strong', null, c.name));
-                    item.appendChild(el('span', null, c.position + ' · ' + (c.party || 'Independent')));
+                    item.style.display = 'flex';
+                    item.style.alignItems = 'center';
+                    item.style.justifyContent = 'space-between';
+                    item.style.gap = '0.5rem';
+
+                    var meta = el('div');
+                    meta.appendChild(el('strong', null, c.name));
+                    meta.appendChild(el('span', null, ' · ' + formatPositionLabel(c.position) + ' · ' + (c.party || 'Independent')));
+
+                    var actions = el('div');
+                    actions.style.display = 'flex';
+                    actions.style.gap = '0.35rem';
+
+                    var rematchBtn = el('button', 'deck-link-btn', 'Re-match');
+                    rematchBtn.type = 'button';
+                    rematchBtn.title = 'Add ' + c.name + ' to your ballot';
+                    rematchBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        rematchPassedCandidate(c);
+                    });
+
+                    actions.appendChild(rematchBtn);
+                    item.appendChild(meta);
+                    item.appendChild(actions);
                     passedListEl.appendChild(item);
                 });
             }
+        }
+    }
+
+    async function refreshPassedList() {
+        try {
+            var res = await Source.getPassed();
+            if (res) {
+                state.passedList = res.candidates || [];
+                if (typeof res.passedCount === 'number') state.passedCount = res.passedCount;
+                updateProgressAndPassed();
+            }
+        } catch (err) {
+            console.error(err);
         }
     }
 
@@ -256,16 +385,17 @@
             return;
         }
 
+        var posLabel = formatPositionLabel(cand.position);
         var eyebrowRow = el('div', 'qg-eyebrow-row');
         eyebrowRow.appendChild(el('span', 'qg-eyebrow', 'Candidate Quick Glance'));
-        eyebrowRow.appendChild(el('span', 'qg-pos-tag', cand.position));
+        eyebrowRow.appendChild(el('span', 'qg-pos-tag', posLabel));
         quickGlanceEl.appendChild(eyebrowRow);
 
         quickGlanceEl.appendChild(el('h3', 'qg-name', cand.name));
         quickGlanceEl.appendChild(el('p', 'qg-party', cand.party || 'Independent'));
 
         /* Integrity badge + ? tooltip */
-        var statusText = cand.integrityStatus || 'Not verified';
+        var statusText = cand.integrityStatus || cand.integrityShort || 'Not verified';
         var integrityRow = el('div', 'qg-integrity-row');
         var pill = el('span', 'qg-integrity-pill' + (isVerifiedIntegrity(statusText) ? ' is-verified' : ''), statusText);
         integrityRow.appendChild(pill);
@@ -313,6 +443,7 @@
 
     /* ---------------- swipe cards ---------------- */
     function buildCard(c, layer) {
+        var posLabel = formatPositionLabel(c.position);
         var card = el('div', 'swipe-card ' + (layer === 0 ? 'is-active' : layer === 1 ? 'is-peek-1' : 'is-peek-2'));
         if (layer === 0) card.id = 'activeSwipeCard';
 
@@ -324,7 +455,7 @@
         }
 
         var top = el('div', 'swipe-card-top');
-        top.appendChild(el('span', 'deck-pos-badge', c.position));
+        top.appendChild(el('span', 'deck-pos-badge', posLabel));
         if (layer === 0) {
             var info = el('button', 'deck-info-btn', 'i');
             info.type = 'button'; info.setAttribute('aria-label', 'View full profile');
@@ -334,7 +465,7 @@
         card.appendChild(top);
 
         var ov = el('div', 'swipe-card-overlay');
-        ov.appendChild(el('span', 'deck-integrity-chip', c.integrityStatus || 'Not verified'));
+        ov.appendChild(el('span', 'deck-integrity-chip', c.integrityStatus || c.integrityShort || 'Not verified'));
         ov.appendChild(el('div', 'swipe-card-name', c.name));
         ov.appendChild(el('div', 'swipe-card-sub', c.party || 'Independent'));
         ov.appendChild(el('p', 'swipe-card-bio', c.bio || ''));
@@ -364,6 +495,7 @@
             bindDrag(document.getElementById('activeSwipeCard'));
         }
 
+        if (undoBtn) undoBtn.disabled = !state.canUndo;
         passBtn.disabled = matchBtn.disabled = profBtn.disabled = !has;
         updateCounts();
         updateProgressAndPassed();
@@ -439,7 +571,7 @@
         replaceState.selectedRemoveId = null;
         replaceState.submitting = false;
 
-        var posName = (body && body.position) || cand.position || 'Ballot';
+        var posName = formatPositionLabel((body && body.position) || cand.position || 'Ballot');
         var limit = LIMITS[posKey(posName)] || 1;
 
         if (replaceModalBadge) replaceModalBadge.textContent = posName + ' Slot Full (' + limit + '/' + limit + ')';
@@ -542,7 +674,7 @@
 
         try {
             var result = await Source.replace(incomingCand.id, removeId);
-            if (result && result.counts) state.counts = result.counts;
+            syncMetaFromResponse(result);
 
             replaceState.submitting = false;
             if (replaceModalCancel) replaceModalCancel.disabled = false;
@@ -551,7 +683,7 @@
 
             state.busy = true;
             var card = document.getElementById('activeSwipeCard');
-            if (card) {
+            if (card && state.candidates[0] && state.candidates[0].id === incomingCand.id) {
                 card.classList.add('flying');
                 card.querySelector('.swipe-stamp.match').style.opacity = '1';
                 card.style.transform = 'translateX(420px) rotate(18deg)';
@@ -559,7 +691,7 @@
             }
 
             state.allCandidates = state.allCandidates.filter(function (c) { return c.id !== incomingCand.id; });
-            state.reviewedInTab += 1;
+            state.passedList = state.passedList.filter(function (c) { return c.id !== incomingCand.id; });
 
             applyFilters();
             toast('Replaced ' + (removedPick ? removedPick.name : 'previous pick') + ' with ' + incomingCand.name);
@@ -592,7 +724,7 @@
         });
     }
 
-    /* ---------------- decisions ---------------- */
+    /* ---------------- decisions, undo & passed re-match (#26) ---------------- */
     async function decide(decision) {
         if (state.busy || replaceState.open || !state.candidates.length) return;
         state.busy = true;
@@ -600,7 +732,7 @@
 
         try {
             var result = await Source.decide(cand.id, decision);   // server first, then animate
-            if (result && result.counts) state.counts = result.counts;
+            syncMetaFromResponse(result);
 
             var card = document.getElementById('activeSwipeCard');
             if (card) {
@@ -612,8 +744,13 @@
             }
 
             state.allCandidates = state.allCandidates.filter(function (c) { return c.id !== cand.id; });
-            state.reviewedInTab += 1;
-            if (decision === 'Pass') state.passedList.push(cand);
+            if (decision === 'Pass') {
+                if (!state.passedList.some(function (c) { return c.id === cand.id; })) {
+                    state.passedList.push(cand);
+                }
+            } else {
+                state.passedList = state.passedList.filter(function (c) { return c.id !== cand.id; });
+            }
 
             applyFilters();
             toast((decision === 'Match' ? 'Matched ' : 'Passed ') + cand.name);
@@ -623,7 +760,55 @@
             if (err && err.status === 409) {
                 openReplaceModal(cand, err.body);
             } else {
-                toast('Something went wrong. Please try again.');
+                toast((err && err.body && err.body.message) || 'Something went wrong. Please try again.');
+                console.error(err);
+            }
+        } finally {
+            state.busy = false;
+        }
+    }
+
+    async function undoLastDecision() {
+        if (state.busy || replaceState.open || !state.canUndo) return;
+        state.busy = true;
+        if (undoBtn) undoBtn.disabled = true;
+
+        try {
+            var result = await Source.undo();
+            syncMetaFromResponse(result);
+
+            // Reload current deck & passed list so the undone candidate reappears at the top
+            await load({ preserveToast: true });
+            toast('Undid ' + (result.decision || 'decision') + ' for ' + (result.candidateName || 'candidate'));
+        } catch (err) {
+            toast((err && err.body && err.body.message) || 'Could not undo last decision.');
+            console.error(err);
+        } finally {
+            state.busy = false;
+            if (undoBtn) undoBtn.disabled = !state.canUndo;
+        }
+    }
+
+    async function rematchPassedCandidate(cand) {
+        if (state.busy || replaceState.open || !cand) return;
+        state.busy = true;
+
+        try {
+            var result = await Source.decide(cand.id, 'Match');
+            syncMetaFromResponse(result);
+
+            state.passedList = state.passedList.filter(function (c) { return c.id !== cand.id; });
+            state.allCandidates = state.allCandidates.filter(function (c) { return c.id !== cand.id; });
+
+            applyFilters();
+            renderDeck();
+            toast('Re-matched ' + cand.name + ' to your ballot');
+        } catch (err) {
+            if (err && err.status === 409) {
+                closePopovers();
+                openReplaceModal(cand, err.body);
+            } else {
+                toast((err && err.body && err.body.message) || 'Could not re-match candidate.');
                 console.error(err);
             }
         } finally {
@@ -651,13 +836,12 @@
         try {
             var data = await Source.getDeck(state.pos);
             state.allCandidates = data.candidates || [];
-            state.reviewedInTab = 0;
-            state.initialTabTotal = state.allCandidates.length;
-            if (data.counts) state.counts = data.counts;
+            syncMetaFromResponse(data);
 
             populatePartyOptions();
             applyFilters();
             renderDeck();
+            await refreshPassedList();
         } catch (err) {
             console.error(err);
             stage.innerHTML = '';
@@ -696,6 +880,7 @@
             closePopovers();
             passedPopover.hidden = !open;
             passedBtn.setAttribute('aria-expanded', String(open));
+            if (open) refreshPassedList();
         });
         passedPopover.addEventListener('click', function (e) { e.stopPropagation(); });
     }
@@ -730,6 +915,7 @@
     document.addEventListener('click', closePopovers);
 
     /* ---------------- wiring ---------------- */
+    if (undoBtn) undoBtn.addEventListener('click', undoLastDecision);
     passBtn.addEventListener('click', function () { decide('Pass'); });
     matchBtn.addEventListener('click', function () { decide('Match'); });
     profBtn.addEventListener('click', openProfile);
@@ -755,6 +941,7 @@
         if (e.key === 'Escape') { closePopovers(); return; }
         if (e.key === 'ArrowLeft') { e.preventDefault(); decide('Pass'); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); decide('Match'); }
+        else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoLastDecision(); }
         else if (e.key === 'i' || e.key === 'I') { e.preventDefault(); openProfile(); }
     });
 
