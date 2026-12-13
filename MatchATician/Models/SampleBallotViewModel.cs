@@ -5,6 +5,9 @@
         public string SlateTitle { get; set; } = "My 2026 Sample Ballot";
         public string VoterName { get; set; } = string.Empty;
         public DateTime GeneratedAt { get; set; } = DateTime.Now;
+        public SlateStatus Status { get; set; } = SlateStatus.Draft;
+        public int? SlateId { get; set; }
+        public bool IsComplete => Status == SlateStatus.Complete;
 
         public int PresidentCount { get; set; }
         public int PresidentMax { get; set; } = 1;

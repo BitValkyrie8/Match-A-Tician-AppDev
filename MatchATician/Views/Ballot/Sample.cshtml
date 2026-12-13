@@ -21,6 +21,13 @@
         </div>
     </div>
 
+    @if (TempData["BallotMessage"] is string ballotMessage)
+    {
+        <div class="alert alert-info d-print-none" role="status">@ballotMessage</div>
+    }
+
+    <div class="ballot-review-layout">
+
     <article class="sample-ballot-sheet">
         <div class="ballot-watermark" aria-hidden="true">SAMPLE</div>
 
@@ -32,6 +39,9 @@
                     <p class="ballot-meta mb-0">
                         Prepared for <strong>@Model.VoterName</strong> &middot; Generated @Model.GeneratedAt.ToString("MMM dd, yyyy h:mm tt")
                     </p>
+                    <span class="slate-status-badge @(Model.IsComplete ? "is-complete" : "is-draft")">
+                        Saved &middot; @(Model.IsComplete ? "Complete" : "Draft")
+                    </span>
                 </div>
                 <div class="ballot-serial-box">
                     <div class="ballot-barcode" aria-hidden="true"></div>
@@ -100,6 +110,12 @@
                                     </div>
                                 </div>
                                 <span class="ballot-integrity-note">@pick.IntegrityStatus</span>
+                                <form asp-controller="Ballot" asp-action="RemovePick" asp-route-candidateId="@pick.CandidateId"
+                                      method="post" class="ballot-pick-actions d-print-none no-print" data-confirm-remove="Unmatch @pick.FullName and free this ballot slot?">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Unmatch @pick.FullName and open this ballot slot">
+                                        Unmatch
+                                    </button>
+                                </form>
                             </div>
                         }
 
@@ -124,4 +140,47 @@
             <span>Verify official candidate ballot numbers before voting.</span>
         </footer>
     </article>
+    <aside class="ballot-review-actions card d-print-none no-print" aria-labelledby="ballot-actions-title">
+        <p class="eyebrow mb-1">Ready to vote</p>
+        <h2 id="ballot-actions-title" class="h4">Your voice. Your future.</h2>
+        <p class="text-muted">Review your selections, then confirm your slate. You can unmatch a candidate at any time; changing a confirmed slate returns it to Draft.</p>
+        @if (!Model.HasAnyPicks)
+        {
+            <a asp-controller="Deck" asp-action="Index" class="btn btn-primary">Choose candidates</a>
+        }
+        else if (Model.IsComplete)
+        {
+            <span class="slate-status-badge is-complete" role="status">Slate confirmed</span>
+        }
+        else
+        {
+            @if (!Model.IsFullBallot)
+            {
+                <p class="ballot-confirm-note">Your ballot has open slots. You may confirm it as-is or return to the Swipe Deck to add more picks.</p>
+            }
+            <form asp-controller="Ballot" asp-action="ConfirmSlate" method="post"
+                  data-confirm-slate="@(Model.IsFullBallot ? "Confirm this slate as complete?" : "Your ballot has open slots. Confirm it as complete anyway?")">
+                <button type="submit" class="btn btn-primary w-100">Confirm my slate</button>
+            </form>
+            <a asp-controller="Deck" asp-action="Index" class="btn btn-outline-primary w-100 mt-2">Back to Swipe Deck</a>
+        }
+        <button type="button" class="btn btn-outline-secondary w-100 mt-2" onclick="window.print()">Print / Save as PDF</button>
+        <p class="small text-muted mt-3 mb-0">This is a personal reference sheet, not an official COMELEC ballot.</p>
+    </aside>
+    </div>
 </section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll("[data-confirm-remove]").forEach(form => {
+            form.addEventListener("submit", event => {
+                if (!window.confirm(form.dataset.confirmRemove)) event.preventDefault();
+            });
+        });
+        document.querySelectorAll("[data-confirm-slate]").forEach(form => {
+            form.addEventListener("submit", event => {
+                if (!window.confirm(form.dataset.confirmSlate)) event.preventDefault();
+            });
+        });
+    </script>
+}

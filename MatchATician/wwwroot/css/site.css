@@ -993,8 +993,59 @@ h6 {
 
 /* Sample Ballot / Personal Kodigo Sheet */
 .sample-ballot-page {
-    max-width: 56rem;
+    max-width: 76rem;
     margin-inline: auto;
+}
+
+.ballot-review-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 0.8fr);
+    align-items: start;
+    gap: 1.25rem;
+}
+
+.ballot-review-actions {
+    position: sticky;
+    top: 6rem;
+    gap: 0.65rem;
+    padding: 1.2rem;
+    border-color: var(--mt-border);
+    box-shadow: var(--mt-shadow-soft);
+}
+
+.ballot-review-actions h2,
+.ballot-review-actions p {
+    margin-bottom: 0;
+}
+
+.slate-status-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.8rem;
+    margin-top: 0.45rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 750;
+}
+
+.slate-status-badge.is-draft {
+    color: #4e5e6c;
+    background: var(--mt-surface-muted);
+}
+
+.slate-status-badge.is-complete {
+    color: #064b43;
+    background: #dff3ea;
+}
+
+.ballot-confirm-note {
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #ebd2a4;
+    border-radius: var(--mt-radius-sm);
+    color: #674700;
+    background: #fdf9f0;
+    font-size: 0.88rem;
 }
 
 .sample-ballot-sheet {
@@ -1173,6 +1224,19 @@ h6 {
     padding: 0.72rem 0.9rem;
     border-bottom: 1px solid var(--mt-border);
     background: rgb(255 255 255 / 92%);
+}
+
+.ballot-pick-actions {
+    margin: 0;
+}
+
+.ballot-pick-actions .btn {
+    min-height: 2.75rem;
+}
+
+.ballot-toolbar .btn,
+.ballot-review-actions .btn {
+    min-height: 2.75rem;
 }
 
     .ballot-row:last-child {
@@ -1470,6 +1534,10 @@ h6 {
 }
 
 @media print {
+    @page {
+        margin: 9mm;
+    }
+
     body {
         background: #fff !important;
         -webkit-print-color-adjust: exact;
@@ -1485,13 +1553,65 @@ h6 {
         padding: 0 !important;
     }
 
+    .ballot-review-layout {
+        display: block;
+    }
+
     .sample-ballot-sheet {
         box-shadow: none !important;
         border-width: 1.5pt !important;
+        color: #000 !important;
+        background: #fff !important;
+        font-size: 8.5pt;
+        break-inside: avoid;
+    }
+
+    .ballot-sheet-header,
+    .ballot-section-bar,
+    .ballot-row,
+    .ballot-row.is-empty {
+        color: #000 !important;
+        background: #fff !important;
+    }
+
+    .ballot-section-heading,
+    .ballot-sheet-title,
+    .ballot-candidate-name,
+    .ballot-party-tag,
+    .ballot-integrity-note,
+    .ballot-meta,
+    .ballot-section-instruction {
+        color: #000 !important;
+    }
+
+    .ballot-platforms-line {
+        display: none !important;
+    }
+
+    .ballot-section-bar {
+        border: 1px solid #000;
+    }
+
+    .ballot-row {
+        padding-block: 0.28rem;
     }
 
     .sample-ballot-section {
         break-inside: avoid;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ballot-review-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ballot-review-actions {
+        position: static;
+    }
+
+    .sample-ballot-sheet {
+        min-width: 0;
     }
 }
 

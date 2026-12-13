@@ -317,6 +317,9 @@ namespace MatchATician.Controllers
 
             int? replacedCandidateId = null;
 
+            // Any edit to a confirmed slate returns it to Draft for voter review.
+            slate.Status = SlateStatus.Draft;
+
             // If replacing an existing pick in a full slot, remove the old one first
             if (request.ReplaceCandidateId.HasValue)
             {
@@ -404,6 +407,7 @@ namespace MatchATician.Controllers
 
             if (last.Decision.Equals("Match", StringComparison.OrdinalIgnoreCase) && slate != null)
             {
+                slate.Status = SlateStatus.Draft;
                 var pickToRemove = slate.SlatePicks
                     .FirstOrDefault(sp => sp.CandidateId == last.CandidateId);
 
@@ -533,6 +537,7 @@ namespace MatchATician.Controllers
             {
                 slateId = slate?.Id,
                 title = slate?.Title ?? "My 2026 Ballot",
+                status = slate?.Status.ToString() ?? SlateStatus.Draft.ToString(),
                 slots = new { pres = slots.Pres, vp = slots.Vp, sen = slots.Sen },
                 picks = picks
                     .OrderBy(p => p.Candidate.Position)
@@ -574,6 +579,7 @@ namespace MatchATician.Controllers
 
             _db.SlatePicks.Remove(pick);
             slate.SlatePicks.Remove(pick);
+            slate.Status = SlateStatus.Draft;
             await _db.SaveChangesAsync();
 
             var updatedSlots = _ballotRules.GetSlotCounts(ToBallotPickItems(slate.SlatePicks));
