@@ -1,8 +1,10 @@
 ﻿using System.Security.Claims;
+using MatchATician.Data;
 using MatchATician.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace MatchATician.Controllers
 {
@@ -10,13 +12,16 @@ namespace MatchATician.Controllers
     {
         private readonly UserManager<IdentityUser> _userManager;
         private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly ApplicationDbContext _context;
 
         public AccountController(
             UserManager<IdentityUser> userManager,
-            SignInManager<IdentityUser> signInManager)
+            SignInManager<IdentityUser> signInManager,
+            ApplicationDbContext context)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _context = context;
         }
 
         [AllowAnonymous]
@@ -156,6 +161,64 @@ namespace MatchATician.Controllers
         {
             Response.StatusCode = 403;
             return View();
+        }
+
+        [Authorize]
+        [HttpGet]
+        public IActionResult Profile()
+        {
+            return View();
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteAccount()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (User.IsInRole("Admin"))
+            {
+                TempData["Error"] = "Admin accounts cannot be self-deleted.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            var userId = user.Id;
+
+            var feedbacks = await _context.VoterFeedbacks
+                .Where(vf => vf.UserId == userId)
+                .ToListAsync();
+            _context.VoterFeedbacks.RemoveRange(feedbacks);
+
+            var slates = await _context.Slates
+                .Include(s => s.SlatePicks)
+                .Where(s => s.UserId == userId)
+                .ToListAsync();
+
+            foreach (var slate in slates)
+            {
+                _context.SlatePicks.RemoveRange(slate.SlatePicks);
+            }
+            _context.Slates.RemoveRange(slates);
+
+            await _context.SaveChangesAsync();
+
+            await _signInManager.SignOutAsync();
+            var result = await _userManager.DeleteAsync(user);
+
+            if (!result.Succeeded)
+            {
+                TempData["Error"] = "Unable to delete account. Please try again.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            HttpContext.Session.Clear();
+            TempData["Success"] = "Your account and all ballot data have been permanently deleted.";
+            return RedirectToAction("Index", "Home");
         }
     }
 }

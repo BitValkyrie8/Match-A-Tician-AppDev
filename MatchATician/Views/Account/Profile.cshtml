@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Account Settings";
+}
+
+@section Styles {
+    <style>
+        /* Card radius: 16px | Border: 1px | Padding: 16px -> floor: 8px */
+        .account-card {
+            border-radius: 16px;
+            border: 1px solid #dee2e6;
+            padding: 16px;
+            background: #ffffff;
+        }
+
+        .danger-zone {
+            border-radius: 12px;
+            border: 1px solid #f5c2c7;
+            padding: 12px;
+            background: #fff5f5;
+        }
+
+            .danger-zone .btn-nested {
+                border-radius: 6px; /* max(12 - 1 - 12, 12 / 2) = 6px */
+            }
+    </style>
+}
+
+<div class="container py-4" style="max-width: 640px;">
+    <div class="account-card">
+        <h2 class="h4 mb-1">Account Settings</h2>
+        <p class="text-muted small mb-4">Signed in as <strong>@User.Identity?.Name</strong></p>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger" style="border-radius: 12px;">@TempData["Error"]</div>
+        }
+
+        <div class="danger-zone">
+            <h3 class="h6 text-danger fw-bold mb-1">Delete Account &amp; Ballot Data</h3>
+            <p class="small text-muted mb-3">
+                Permanently deletes your account, saved ballot slate, candidate picks, swipe history, and private candidate ratings. This action cannot be undone.
+            </p>
+
+            <form asp-controller="Account" asp-action="DeleteAccount" method="post"
+                  onsubmit="return confirm('Are you sure you want to permanently delete your account and all saved ballot data?');">
+                <button type="submit" class="btn btn-danger btn-sm btn-nested">
+                    Delete My Account Permanently
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
