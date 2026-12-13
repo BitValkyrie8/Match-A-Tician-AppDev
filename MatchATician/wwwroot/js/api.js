@@ -37,7 +37,10 @@
     if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
 
     if (res.status === 401) {
-      window.location.href = '/Identity/Account/Login?ReturnUrl=' + encodeURIComponent(location.pathname + location.search);
+      var loginUrl = new URL(document.body.dataset.loginUrl || '/Account/Login', window.location.origin);
+      var returnUrl = location.pathname + location.search + location.hash;
+      loginUrl.searchParams.set('returnUrl', returnUrl);
+      window.location.assign(loginUrl.toString());
       throw new ApiError(401, data);
     }
     if (!res.ok) throw new ApiError(res.status, data); // 409 lands here with body.existingPicks

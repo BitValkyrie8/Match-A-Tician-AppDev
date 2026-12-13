@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f7f4" />
+    <meta name="theme-color" content="#0f5f7a" />
     <title>@ViewData["Title"] - Match-A-Tician</title>
     <script type="importmap"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,13 +37,13 @@
                 <div class="collapse navbar-collapse" id="primaryNavigation">
                     <ul class="navbar-nav primary-nav ms-lg-auto">
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Discover</a>
+                            <a class="nav-link" asp-controller="Candidates" asp-action="Directory">Discover</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Deck" asp-action="Index">Swipe Deck</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Ballot" asp-action="Sample">My ballot</a>
+                            <a class="nav-link" asp-controller="Ballot" asp-action="Index">My ballot</a>
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
@@ -74,6 +74,7 @@
     <partial name="_ProfileModal" />
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/api.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

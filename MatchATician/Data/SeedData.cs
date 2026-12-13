@@ -1,4 +1,4 @@
-﻿using MatchATician.Models;
+using MatchATician.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace MatchATician.Data
@@ -11,7 +11,6 @@ namespace MatchATician.Data
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
             // 1. Seed the 29 Advocacy Tags (Platforms) from prototype
-            if (!await context.Platforms.AnyAsync())
             {
                 var platformNames = new[]
                 {
@@ -46,16 +45,16 @@ namespace MatchATician.Data
                     "Youth"
                 };
 
-                var platforms = platformNames
-                    .Select(name => new Platform { Name = name })
-                    .ToList();
+                var existingPlatformNames = await context.Platforms.Select(platform => platform.Name).ToListAsync();
+                var missingPlatforms = platformNames
+                    .Where(name => !existingPlatformNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    .Select(name => new Platform { Name = name });
 
-                context.Platforms.AddRange(platforms);
+                context.Platforms.AddRange(missingPlatforms);
                 await context.SaveChangesAsync();
             }
 
-            // 2. Seed the 20 Candidates (3 Presidents, 3 Vice Presidents, 14 Senators)
-            if (!await context.Candidates.AnyAsync())
+            // 2. Seed sample candidates by stable name, filling missing records on repeat runs.
             {
                 var tagMap = await context.Platforms.ToDictionaryAsync(p => p.Name);
 
@@ -117,7 +116,10 @@ namespace MatchATician.Data
                         CandidatePlatforms = MapTags("Agriculture", "Disaster Preparedness", "Food Security", "Healthcare")
                     },
 
-                    // --- VICE PRESIDENTS (3) ---
+                    new Candidate { FullName = "Noah Reyes", Position = Position.President, Party = "Civic Coalition", PhotoUrl = "", Bio = "Public administrator focused on accountable local services, resilient infrastructure, and practical economic opportunity for regional communities.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Anti-Corruption", "Economy", "Infrastructure", "Jobs and Labor") },
+                    new Candidate { FullName = "Leila Fernandez", Position = Position.President, Party = "Partido Progresibo", PhotoUrl = "", Bio = "Community health advocate prioritizing accessible primary care, inclusive education, and climate-ready public services.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Education", "Environment", "Healthcare", "Social Welfare") },
+
+                    // --- VICE PRESIDENTS (5) ---
                     new Candidate
                     {
                         FullName = "Ana Dela Cruz",
@@ -163,7 +165,10 @@ namespace MatchATician.Data
                         CandidatePlatforms = MapTags("Anti-Corruption", "Digital Governance", "Foreign Policy", "Justice Reform")
                     },
 
-                    // --- SENATORS (14) ---
+                    new Candidate { FullName = "Maya Santiago", Position = Position.VicePresident, Party = "Green Alliance", PhotoUrl = "", Bio = "Former provincial executive advocating disaster-ready communities, stronger public schools, and accessible rural health services.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Disaster Preparedness", "Education", "Healthcare", "Social Welfare") },
+                    new Candidate { FullName = "Emilio Cruz", Position = Position.VicePresident, Party = "Civic Coalition", PhotoUrl = "", Bio = "Former public finance official focused on transparent procurement, small business growth, and modern digital government.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Anti-Corruption", "Digital Governance", "Economy", "MSME") },
+
+                    // --- SENATORS (20) ---
                     new Candidate
                     {
                         FullName = "Bianca Lim",
@@ -353,10 +358,77 @@ namespace MatchATician.Data
                         IsDeleted = false,
                         IntegrityStatus = "NotYetReviewed",
                         CandidatePlatforms = MapTags("Disaster Preparedness", "Healthcare", "Housing", "Social Welfare")
-                    }
+                    },
+                    new Candidate { FullName = "Alicia Mercado", Position = Position.Senator, Party = "Bagong Bayan", PhotoUrl = "", Bio = "Public school principal supporting early literacy, teacher development, and accessible digital learning resources.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Education", "Science and Technology", "Youth") },
+                    new Candidate { FullName = "Benjamin Flores", Position = Position.Senator, Party = "Civic Coalition", PhotoUrl = "", Bio = "Small-enterprise advocate focused on fair access to credit, simpler permits, and stable regional jobs.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Economy", "Jobs and Labor", "MSME", "Taxation") },
+                    new Candidate { FullName = "Cecilia Tan", Position = Position.Senator, Party = "Partido Progresibo", PhotoUrl = "", Bio = "Rural physician advocating stronger primary care, affordable medicines, and improved mental health services.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Healthcare", "Mental Health", "Social Welfare") },
+                    new Candidate { FullName = "Dario Mendoza", Position = Position.Senator, Party = "Green Alliance", PhotoUrl = "", Bio = "Coastal resource manager supporting sustainable fisheries, marine protection, and climate resilience for island communities.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Disaster Preparedness", "Environment", "Fisheries") },
+                    new Candidate { FullName = "Elena Rivera", Position = Position.Senator, Party = "Independent", PhotoUrl = "", Bio = "Legal aid organizer focused on accessible justice, public integrity, and protections for migrant workers.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Anti-Corruption", "Justice Reform", "Migrant Workers") },
+                    new Candidate { FullName = "Francisco Uy", Position = Position.Senator, Party = "Partido Progresibo", PhotoUrl = "", Bio = "Transport planner promoting reliable public transit, safer streets, and lower-emission city mobility.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Environment", "Infrastructure", "Transportation") }
                 };
 
-                context.Candidates.AddRange(candidates);
+                var existingCandidateNames = await context.Candidates.Select(candidate => candidate.FullName).ToListAsync();
+                context.Candidates.AddRange(candidates.Where(candidate =>
+                    !existingCandidateNames.Contains(candidate.FullName, StringComparer.OrdinalIgnoreCase)));
+                await context.SaveChangesAsync();
+
+                // Prototype dossier examples used by the profile modal.
+                var credentialSeeds = new[]
+                {
+                    (Candidate: "Maria Santos", Title: "Principal Sponsor, Open Budget Portal Act", Source: "https://example.gov.ph/ra-11902", Verified: new DateTime(2026, 10, 5)),
+                    (Candidate: "Ethan Benares", Title: "Chair, Regional Infrastructure Council (2020–2024)", Source: "https://example.gov.ph/ric-2024", Verified: new DateTime(2026, 9, 14)),
+                    (Candidate: "Isabel Corpuz", Title: "Lead Author, National Primary Care Framework", Source: "https://example.gov.ph/doh-2023", Verified: new DateTime(2026, 8, 22)),
+                    (Candidate: "Ana Dela Cruz", Title: "Authored Municipal Maternal Health Ordinance", Source: "https://example.gov.ph/ord-14", Verified: new DateTime(2026, 10, 12)),
+                    (Candidate: "Carlos Bautista", Title: "Lead Planner, Metro Flood Basin Masterplan", Source: "https://example.gov.ph/dpwh-audit", Verified: new DateTime(2026, 9, 28)),
+                    (Candidate: "Liza Mendoza", Title: "Co-Author, Freelance Workers Protection Bill", Source: "https://example.gov.ph/sb-1810", Verified: new DateTime(2026, 10, 14))
+                };
+
+                var credentialCandidateNames = credentialSeeds.Select(seed => seed.Candidate).Distinct().ToArray();
+                var credentialCandidateIds = await context.Candidates
+                    .Where(candidate => credentialCandidateNames.Contains(candidate.FullName))
+                    .ToDictionaryAsync(candidate => candidate.FullName, candidate => candidate.Id);
+                var candidateIds = credentialCandidateIds.Values.ToArray();
+                var existingCredentialKeys = await context.Credentials
+                    .Where(credential => candidateIds.Contains(credential.CandidateId))
+                    .Select(credential => new { credential.CandidateId, credential.Title })
+                    .ToListAsync();
+
+                foreach (var seed in credentialSeeds)
+                {
+                    if (!credentialCandidateIds.TryGetValue(seed.Candidate, out var candidateId) ||
+                        existingCredentialKeys.Any(existing => existing.CandidateId == candidateId && existing.Title == seed.Title))
+                    {
+                        continue;
+                    }
+
+                    context.Credentials.Add(new Credential
+                    {
+                        CandidateId = candidateId,
+                        Title = seed.Title,
+                        SourceUrl = seed.Source,
+                        VerifiedOn = seed.Verified
+                    });
+                }
+
+                var promiseSources = new Dictionary<string, (string Source, string? Evidence, DateTime? StatusDate)>
+                {
+                    ["Expand public college scholarship grants nationwide"] = ("https://example.gov.ph/manifesto-santos-1", "https://example.gov.ph/ched-report", new DateTime(2026, 11, 10)),
+                    ["Modernize barangay primary care clinics"] = ("https://example.gov.ph/manifesto-santos-2", "https://example.gov.ph/doh-update", new DateTime(2026, 11, 18)),
+                    ["Build fiber backbone for all 82 provinces"] = ("https://example.gov.ph/manifesto-benares-1", null, null),
+                    ["Establish 24/7 urgent care clinics in every district"] = ("https://example.gov.ph/manifesto-delacruz-1", "https://example.gov.ph/tracker", new DateTime(2026, 11, 2))
+                };
+
+                var promises = await context.Promises
+                    .Where(promise => promiseSources.Keys.Contains(promise.Description))
+                    .ToListAsync();
+                foreach (var promise in promises)
+                {
+                    var metadata = promiseSources[promise.Description];
+                    promise.SourceUrl ??= metadata.Source;
+                    promise.EvidenceUrl ??= metadata.Evidence;
+                    promise.StatusDate ??= metadata.StatusDate;
+                }
+
                 await context.SaveChangesAsync();
             }
         }

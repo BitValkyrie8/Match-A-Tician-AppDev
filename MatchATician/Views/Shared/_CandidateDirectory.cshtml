@@ -1,0 +1,62 @@
+<section class="discovery-page" data-candidate-discovery aria-labelledby="discovery-title">
+    @Html.AntiForgeryToken()
+    <header class="directory-heading">
+        <p class="eyebrow mb-1">2026 National Election Directory</p>
+        <h1 id="discovery-title" class="h2 mb-2">Browse All Candidates</h1>
+        <p class="directory-intro mb-0">Compare every candidate equally. Filter by position or advocacy platform and review the public information available for each candidate.</p>
+    </header>
+
+    <section class="discovery-controls" aria-label="Filter and search candidates">
+        <div class="seat-tabs" role="group" aria-label="Filter candidates by position">
+            <button type="button" class="seat-tab is-active" data-seat-tab="All" aria-pressed="true">All Seats</button>
+            <button type="button" class="seat-tab" data-seat-tab="President" aria-pressed="false">President</button>
+            <button type="button" class="seat-tab" data-seat-tab="VicePresident" aria-pressed="false">Vice President</button>
+            <button type="button" class="seat-tab" data-seat-tab="Senator" aria-pressed="false">Senator</button>
+        </div>
+
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-7">
+                <label for="candidateSearch" class="form-label">Search by candidate name</label>
+                <input id="candidateSearch" class="form-control" type="search" maxlength="100"
+                       placeholder="Type a candidate's name…" autocomplete="off" aria-controls="candidateResults" />
+            </div>
+            <div class="col-12 col-md-5">
+                <label for="candidateSort" class="form-label">Sort candidates</label>
+                <select id="candidateSort" class="form-select" aria-controls="candidateResults">
+                    <option value="name">Name A–Z</option>
+                    <option value="name_desc">Name Z–A</option>
+                    <option value="platform">Platform match count</option>
+                </select>
+            </div>
+        </div>
+
+        <details class="platform-picker">
+            <summary>Filter by advocacy &amp; platform topics <span class="platform-picker-note">Select any that apply</span></summary>
+            <p class="platform-picker-help" id="platformHelp">Choose one or more topics to show candidates who match at least one selected topic.</p>
+            <fieldset id="platformFilters" class="platform-options" aria-describedby="platformHelp">
+                <legend class="visually-hidden">Advocacy topics</legend>
+                <p class="muted-note" data-platform-loading>Loading advocacy topics…</p>
+            </fieldset>
+        </details>
+    </section>
+
+    <div class="results-heading">
+        <h2 class="h4 mb-0">Candidate profiles</h2>
+        <p id="candidateCount" class="results-count mb-0" role="status" aria-live="polite">Loading candidates…</p>
+    </div>
+
+    <div id="candidateResults" class="row g-3 g-lg-4" aria-live="polite" aria-busy="true">
+        <div class="col-12"><div class="discovery-state">Loading candidates…</div></div>
+    </div>
+
+    <section id="ballot" class="ballot-callout-card" aria-labelledby="ballot-callout-title">
+        <div>
+            <p class="eyebrow mb-1">Personal Kodigo</p>
+            <h2 id="ballot-callout-title" class="h4 mb-1">Ready to review your sample ballot?</h2>
+            <p class="text-muted mb-0">Preview your 1 President, 1 Vice President, and 12 Senator selections in a printable voting-day guide.</p>
+        </div>
+        <a asp-controller="Ballot" asp-action="Index" class="btn btn-primary flex-shrink-0">Open My Sample Ballot</a>
+    </section>
+
+    <partial name="_CandidateCard" />
+</section>

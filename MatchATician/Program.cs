@@ -69,6 +69,13 @@ builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
 
 var app = builder.Build();
 
+// Apply pending Identity and application schema migrations before startup seeding.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 // Ensure required roles and any explicitly configured admin exist.
 await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
 await SeedData.SeedAsync(app.Services);

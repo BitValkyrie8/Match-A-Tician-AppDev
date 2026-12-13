@@ -15,6 +15,8 @@ namespace MatchATician.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public SlateStatus Status { get; set; } = SlateStatus.Draft;
+
         public ICollection<SlatePick> SlatePicks { get; set; } = new List<SlatePick>();
     }
 }

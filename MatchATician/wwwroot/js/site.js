@@ -219,7 +219,19 @@ document.addEventListener("click", (event) => {
             credList.className = "credential-list";
             for (const cred of credentials) {
                 const text = typeof cred === "string" ? cred : (cred.title || cred.description || "");
-                if (text) appendText(credList, "li", "", text);
+                if (!text) continue;
+                const item = appendText(credList, "li", "credential-item", "");
+                appendText(item, "span", "credential-title", text);
+                const metadata = document.createElement("div");
+                metadata.className = "credential-meta";
+                appendLink(metadata, cred.sourceUrl, "View source ↗");
+                if (cred.verifiedOn) {
+                    const date = new Date(cred.verifiedOn);
+                    if (!Number.isNaN(date.valueOf())) {
+                        appendText(metadata, "span", "muted-note", `Verified ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)}`);
+                    }
+                }
+                item.append(metadata);
             }
             credSection.append(credList);
             profileModalContent.append(credSection);
@@ -241,9 +253,16 @@ document.addEventListener("click", (event) => {
                 topRow.className = "d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1";
                 const rawStatus = (promise.status || "Pending").replace(/([a-z])([A-Z])/g, "$1 $2");
                 appendText(topRow, "span", "promise-status-pill", rawStatus);
-                appendLink(topRow, promise.evidenceUrl, "Source evidence ↗");
+                appendLink(topRow, promise.sourceUrl, "Campaign source ↗");
+                appendLink(topRow, promise.evidenceUrl, "Evidence ↗");
                 item.append(topRow);
                 appendText(item, "p", "promise-description mb-0", promise.description || "Promise details unavailable.");
+                if (promise.statusDate) {
+                    const date = new Date(promise.statusDate);
+                    if (!Number.isNaN(date.valueOf())) {
+                        appendText(item, "p", "muted-note promise-date mb-0", `Status updated ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)}`);
+                    }
+                }
                 list.append(item);
             }
             promiseSection.append(list);
@@ -294,6 +313,43 @@ document.addEventListener("click", (event) => {
         if (id) openCandidateProfile(id, profileButton);
     });
 
+    document.addEventListener("click", async (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest("[data-add-to-ballot]");
+        if (!button || button.disabled) return;
+
+        if (document.body.dataset.authenticated !== "true") {
+            const loginUrl = new URL(document.body.dataset.loginUrl || "/Account/Login", window.location.origin);
+            loginUrl.searchParams.set("returnUrl", window.location.pathname + window.location.search + window.location.hash);
+            window.location.assign(loginUrl.toString());
+            return;
+        }
+
+        const card = button.closest("[data-candidate-card]");
+        const candidateId = Number(card?.querySelector("[data-profile-id]")?.dataset.profileId);
+        const message = card?.querySelector("[data-action-message]");
+        if (!candidateId || !window.Api) return;
+
+        button.disabled = true;
+        button.textContent = "Adding…";
+        if (message) message.hidden = true;
+        try {
+            await window.Api.decide(candidateId, "Match");
+            button.textContent = "✓ In ballot";
+            button.classList.replace("btn-primary", "btn-success");
+            const ballotStatus = card.querySelector("[data-ballot-status]");
+            if (ballotStatus) ballotStatus.hidden = false;
+        } catch (error) {
+            button.disabled = false;
+            button.textContent = "Add to ballot";
+            if (message) {
+                const reason = error?.body?.message || error?.message || "Could not add this candidate right now.";
+                message.textContent = `${reason} You can manage full ballot slots in the Swipe Deck.`;
+                message.hidden = false;
+            }
+        }
+    });
+
     // Mobile swipe-down-to-close on modal header
     const swipeHandle = profileModalElement?.querySelector("[data-modal-swipe-handle]");
     if (swipeHandle && profileModal) {
@@ -319,7 +375,6 @@ document.addEventListener("click", (event) => {
     const results = document.getElementById("candidateResults");
     const countLabel = document.getElementById("candidateCount");
     const searchInput = document.getElementById("candidateSearch");
-    const positionFilter = document.getElementById("positionFilter");
     const sortSelect = document.getElementById("candidateSort");
     const platformFilters = document.getElementById("platformFilters");
     const cardTemplate = document.getElementById("candidateCardTemplate");
@@ -332,7 +387,7 @@ document.addEventListener("click", (event) => {
         for (const tab of seatTabs) {
             const isMatch = tab.dataset.seatTab === activeSeat;
             tab.classList.toggle("is-active", isMatch);
-            tab.setAttribute("aria-selected", isMatch ? "true" : "false");
+            tab.setAttribute("aria-pressed", isMatch ? "true" : "false");
         }
     }
 
@@ -380,8 +435,13 @@ document.addEventListener("click", (event) => {
         card.querySelector("[data-party]").textContent = candidate.party || "Independent";
         card.querySelector("[data-bio]").textContent = candidate.bio || "Candidate biography will be added soon.";
         card.querySelector("[data-initials]").textContent = initials(name);
+        const credentialCount = card.querySelector("[data-credential-count]");
+        if (Number(candidate.verifiedCredentialCount) > 0) {
+            credentialCount.textContent = `${candidate.verifiedCredentialCount} verified ${candidate.verifiedCredentialCount === 1 ? "credential" : "credentials"}`;
+            credentialCount.hidden = false;
+        }
 
-        const integrity = integrityMeta(candidate.integrityStatus);
+        const integrity = integrityMeta(candidate.integrityStatus ?? candidate.integrityShort);
         const integrityBadge = card.querySelector("[data-integrity]");
         if (integrityBadge) {
             integrityBadge.textContent = integrity.label;
@@ -423,6 +483,14 @@ document.addEventListener("click", (event) => {
         const profileButton = card.querySelector("[data-profile-id]");
         profileButton.dataset.profileId = String(candidate.id);
         profileButton.setAttribute("aria-label", `View dossier for ${name}`);
+        const ballotStatus = card.querySelector("[data-ballot-status]");
+        if (ballotStatus) ballotStatus.hidden = !candidate.isInBallot;
+        const addButton = card.querySelector("[data-add-to-ballot]");
+        if (addButton && candidate.isInBallot) {
+            addButton.textContent = "✓ In ballot";
+            addButton.disabled = true;
+            addButton.classList.replace("btn-primary", "btn-success");
+        }
         return fragment;
     }
 
@@ -437,8 +505,11 @@ document.addEventListener("click", (event) => {
         }
 
         const sorted = [...candidates].sort((a, b) => {
-            const cmp = (a.name ?? "").localeCompare(b.name ?? "");
-            return sortSelect.value === "name_desc" ? -cmp : cmp;
+            const byName = (a.name ?? "").localeCompare(b.name ?? "", undefined, { sensitivity: "base" });
+            if (sortSelect.value === "platform") {
+                return Number(b.platformMatchCount ?? 0) - Number(a.platformMatchCount ?? 0) || byName;
+            }
+            return sortSelect.value === "name_desc" ? -byName : byName;
         });
 
         const fragment = document.createDocumentFragment();
@@ -448,11 +519,13 @@ document.addEventListener("click", (event) => {
 
     async function loadCandidates() {
         const requestId = ++activeListRequest;
+        const activeSeat = seatTabs.find(tab => tab.classList.contains("is-active"))?.dataset.seatTab ?? "All";
         const params = new URLSearchParams({
-            position: positionFilter.value,
+            position: activeSeat,
             includePassed: "true",
+            includePicked: "true",
             search: searchInput.value.trim(),
-            sortBy: "name"
+            sortBy: sortSelect.value === "platform" ? "platform" : "name"
         });
         for (const platform of selectedPlatforms()) params.append("platforms", platform);
 
@@ -486,8 +559,7 @@ document.addEventListener("click", (event) => {
 
     for (const tab of seatTabs) {
         tab.addEventListener("click", () => {
-            positionFilter.value = tab.dataset.seatTab;
-            syncSeatTabs(positionFilter.value);
+            syncSeatTabs(tab.dataset.seatTab);
             loadCandidates();
         });
     }
@@ -495,10 +567,6 @@ document.addEventListener("click", (event) => {
     searchInput.addEventListener("input", () => {
         window.clearTimeout(searchTimer);
         searchTimer = window.setTimeout(loadCandidates, 180);
-    });
-    positionFilter.addEventListener("change", () => {
-        syncSeatTabs(positionFilter.value);
-        loadCandidates();
     });
     sortSelect.addEventListener("change", loadCandidates);
 

@@ -17,6 +17,7 @@ namespace MatchATician.Data
         public DbSet<Slate> Slates { get; set; }
         public DbSet<SlatePick> SlatePicks { get; set; }
         public DbSet<Promise> Promises { get; set; }
+        public DbSet<Credential> Credentials { get; set; }
         public DbSet<VoterFeedback> VoterFeedbacks { get; set; }
         public DbSet<SystemSetting> SystemSettings { get; set; }
 
@@ -31,6 +32,10 @@ namespace MatchATician.Data
             // Unique index on SlateId + CandidateId so a user cannot pick the same candidate twice
             builder.Entity<SlatePick>()
                 .HasIndex(sp => new { sp.SlateId, sp.CandidateId })
+                .IsUnique();
+
+            builder.Entity<Credential>()
+                .HasIndex(credential => new { credential.CandidateId, credential.Title })
                 .IsUnique();
         }
     }

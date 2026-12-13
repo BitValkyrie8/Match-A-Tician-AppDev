@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatchATician.Controllers
 {
     [ApiController]
+[AutoValidateAntiforgeryToken]
     [Route("api")]
     public class DeckApiController : ControllerBase
     {
@@ -35,6 +36,7 @@ namespace MatchATician.Controllers
         public async Task<IActionResult> GetDeck(
             [FromQuery] string? position = null,
             [FromQuery] bool includePassed = false,
+            [FromQuery] bool includePicked = false,
             [FromQuery] string? search = null,
             [FromQuery] string? sortBy = null,
             [FromQuery] List<string>? platforms = null)
@@ -54,6 +56,7 @@ namespace MatchATician.Controllers
                 .Where(c => !c.IsDeleted)
                 .Include(c => c.CandidatePlatforms)
                     .ThenInclude(cp => cp.Platform)
+                .Include(c => c.Credentials)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(position) &&
@@ -73,7 +76,9 @@ namespace MatchATician.Controllers
             var filteredCandidates = allMatchingCandidates
                 .Where(candidate => string.IsNullOrWhiteSpace(normalizedSearch) ||
                     candidate.FullName.Contains(normalizedSearch, StringComparison.OrdinalIgnoreCase))
-                .Where(candidate => !pickedCandidateIds.Contains(candidate.Id))
+                .Where(candidate => selectedPlatforms.Count == 0 ||
+                    candidate.CandidatePlatforms.Any(cp => selectedPlatforms.Contains(cp.Platform.Name)))
+                .Where(candidate => includePicked || !pickedCandidateIds.Contains(candidate.Id))
                 .Where(candidate => includePassed || !passedIds.Contains(candidate.Id))
                 .Select(candidate => new
                 {
@@ -93,7 +98,8 @@ namespace MatchATician.Controllers
             int totalCount = await _db.Candidates.CountAsync(c => !c.IsDeleted);
 
             var deckCandidates = sortedCandidates
-                .Select(item => MapToDeckCandidateDto(item.Candidate, item.PlatformMatchCount))
+                .Select(item => MapToDeckCandidateDto(item.Candidate, item.PlatformMatchCount,
+                    pickedCandidateIds.Contains(item.Candidate.Id)))
                 .ToList();
 
             int reviewedCount = pickedCandidateIds.Count + passedIds.Count(id => !pickedCandidateIds.Contains(id));
@@ -162,6 +168,7 @@ namespace MatchATician.Controllers
                 .Include(c => c.CandidatePlatforms)
                     .ThenInclude(cp => cp.Platform)
                 .Include(c => c.Promises)
+                .Include(c => c.Credentials)
                 .FirstOrDefaultAsync();
 
             if (candidate == null) return NotFound();
@@ -181,13 +188,24 @@ namespace MatchATician.Controllers
                 IntegrityStatus = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
                 IntegritySourceUrl = candidate.IntegritySourceUrl,
                 VerifiedOn = candidate.VerifiedOn,
+                Credentials = candidate.Credentials
+                    .OrderBy(credential => credential.Title)
+                    .Select(credential => new CandidateCredentialDto
+                    {
+                        Title = credential.Title,
+                        SourceUrl = credential.SourceUrl,
+                        VerifiedOn = credential.VerifiedOn
+                    })
+                    .ToList(),
                 Promises = candidate.Promises
                     .OrderBy(promise => promise.Id)
                     .Select(promise => new CandidatePromiseDto
                     {
                         Description = promise.Description,
                         Status = promise.Status.ToString(),
-                        EvidenceUrl = promise.EvidenceUrl
+                        SourceUrl = promise.SourceUrl,
+                        EvidenceUrl = promise.EvidenceUrl,
+                        StatusDate = promise.StatusDate
                     })
                     .ToList()
             };
@@ -299,6 +317,9 @@ namespace MatchATician.Controllers
 
             int? replacedCandidateId = null;
 
+            // Any edit to a confirmed slate returns it to Draft for voter review.
+            slate.Status = SlateStatus.Draft;
+
             // If replacing an existing pick in a full slot, remove the old one first
             if (request.ReplaceCandidateId.HasValue)
             {
@@ -386,6 +407,7 @@ namespace MatchATician.Controllers
 
             if (last.Decision.Equals("Match", StringComparison.OrdinalIgnoreCase) && slate != null)
             {
+                slate.Status = SlateStatus.Draft;
                 var pickToRemove = slate.SlatePicks
                     .FirstOrDefault(sp => sp.CandidateId == last.CandidateId);
 
@@ -437,6 +459,7 @@ namespace MatchATician.Controllers
         }
 
         // POST /api/deck/restore/{candidateId}
+        [Authorize(Roles = "Voter,Admin")]
         [HttpPost("deck/restore/{candidateId:int}")]
         [HttpPost("deck/passed/{candidateId:int}/restore")]
         public async Task<IActionResult> RestorePassedCandidate(int candidateId)
@@ -474,6 +497,7 @@ namespace MatchATician.Controllers
         }
 
         // POST /api/deck/reset-passes
+        [Authorize(Roles = "Voter,Admin")]
         [HttpPost("deck/reset-passes")]
         public IActionResult ResetPasses()
         {
@@ -513,6 +537,7 @@ namespace MatchATician.Controllers
             {
                 slateId = slate?.Id,
                 title = slate?.Title ?? "My 2026 Ballot",
+                status = slate?.Status.ToString() ?? SlateStatus.Draft.ToString(),
                 slots = new { pres = slots.Pres, vp = slots.Vp, sen = slots.Sen },
                 picks = picks
                     .OrderBy(p => p.Candidate.Position)
@@ -554,6 +579,7 @@ namespace MatchATician.Controllers
 
             _db.SlatePicks.Remove(pick);
             slate.SlatePicks.Remove(pick);
+            slate.Status = SlateStatus.Draft;
             await _db.SaveChangesAsync();
 
             var updatedSlots = _ballotRules.GetSlotCounts(ToBallotPickItems(slate.SlatePicks));
@@ -588,7 +614,7 @@ namespace MatchATician.Controllers
             return slate;
         }
 
-        private static DeckCandidateDto MapToDeckCandidateDto(Candidate candidate, int platformMatchCount)
+        private static DeckCandidateDto MapToDeckCandidateDto(Candidate candidate, int platformMatchCount, bool isInBallot = false)
         {
             return new DeckCandidateDto
             {
@@ -604,7 +630,9 @@ namespace MatchATician.Controllers
                     .ToList(),
                 IntegrityShort = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
                 IntegritySourceUrl = candidate.IntegritySourceUrl,
-                PlatformMatchCount = platformMatchCount
+                PlatformMatchCount = platformMatchCount,
+                VerifiedCredentialCount = candidate.Credentials.Count,
+                IsInBallot = isInBallot
             };
         }
 

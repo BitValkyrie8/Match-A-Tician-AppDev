@@ -14,6 +14,10 @@ namespace MatchATician.Models
 
         public PromiseStatus Status { get; set; } = PromiseStatus.Pending;
 
+        public string? SourceUrl { get; set; }
+
         public string? EvidenceUrl { get; set; }
+
+        public DateTime? StatusDate { get; set; }
     }
 }
