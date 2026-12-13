@@ -4,6 +4,7 @@
     ViewData["Title"] = "Admin Dashboard";
     bool accountabilityOn = ViewBag.AccountabilityMode ?? false;
     bool showDeleted = ViewBag.ShowDeleted ?? false;
+    var logs = ViewBag.RecentAuditLogs as IEnumerable<AuditLog> ?? Enumerable.Empty<AuditLog>();
 }
 
 <style>
@@ -36,7 +37,8 @@
     }
 
         .admin-header-box .btn-nested,
-        .admin-card .btn-nested {
+        .admin-card .btn-nested,
+        .admin-card .input-nested {
             border-radius: 8px; /* max(16 - 1 - 8, 16 / 2) = 8px */
         }
 </style>
@@ -64,6 +66,22 @@
     {
         <div class="alert alert-success alert-dismissible fade show" style="border-radius: 12px;" role="alert">
             @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" style="border-radius: 12px;" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ImportErrors"] != null)
+    {
+        <div class="alert alert-warning small alert-dismissible fade show" style="border-radius: 12px;" role="alert">
+            <strong>Skipped rows:</strong> @TempData["ImportErrors"]
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
@@ -152,6 +170,60 @@
                     }
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-lg-5">
+            <div class="admin-card h-100">
+                <h3 class="h5 mb-2">Bulk Candidate Import (CSV / JSON)</h3>
+                <p class="small text-muted mb-3">
+                    CSV headers: <code>FullName,Position,Party,Bio,PhotoUrl,IntegrityStatus</code>. Valid positions: <code>President</code>, <code>VicePresident</code>, <code>Senator</code>.
+                </p>
+
+                <form asp-action="BulkImportCandidates" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <input type="file" name="importFile" accept=".csv,.json" class="form-control input-nested" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-nested">Upload &amp; Validate</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="admin-card h-100">
+                <h3 class="h5 mb-2">Recent Admin Audit Log</h3>
+                @if (!logs.Any())
+                {
+                    <p class="small text-muted mb-0">No admin actions logged yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Time (UTC)</th>
+                                    <th>Admin</th>
+                                    <th>Action</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var log in logs)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@log.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td>@log.AdminEmail</td>
+                                        <td><span class="badge bg-secondary">@log.Action</span></td>
+                                        <td>@log.Details</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
         </div>
     </div>
 </div>
