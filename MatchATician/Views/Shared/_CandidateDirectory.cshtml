@@ -1,25 +1,9 @@
 <section class="discovery-page" data-candidate-discovery aria-labelledby="discovery-title">
-    <header class="discovery-hero-card">
-        <div class="discovery-hero-copy">
-            <p class="eyebrow mb-2">Non-Partisan Civic Voter Guide</p>
-            <h1 id="discovery-title">Meet the candidates.<br class="d-none d-sm-inline" /> Build your ballot with confidence.</h1>
-            <p class="discovery-intro">
-                Review verified public records, advocacy platforms, and campaign promises side by side—with equal visibility for every candidate.
-            </p>
-            <div class="discovery-hero-actions">
-                <a asp-controller="Deck" asp-action="Index" class="btn btn-primary">Open Swipe Deck</a>
-                <a asp-controller="Ballot" asp-action="Sample" class="btn btn-outline-primary">View Sample Ballot</a>
-            </div>
-        </div>
-        <aside class="seat-breakdown-card" aria-label="National ballot seat breakdown">
-            <p class="seat-breakdown-label">2026 National Ballot Slate</p>
-            <div class="seat-breakdown-grid">
-                <div class="seat-stat"><span class="seat-stat-count">1</span><span class="seat-stat-name">President</span></div>
-                <div class="seat-stat"><span class="seat-stat-count">1</span><span class="seat-stat-name">Vice President</span></div>
-                <div class="seat-stat"><span class="seat-stat-count">12</span><span class="seat-stat-name">Senators</span></div>
-            </div>
-            <p class="seat-breakdown-note mb-0">14 total national seats &middot; Independent reference only</p>
-        </aside>
+    @Html.AntiForgeryToken()
+    <header class="directory-heading">
+        <p class="eyebrow mb-1">2026 National Election Directory</p>
+        <h1 id="discovery-title" class="h2 mb-2">Browse All Candidates</h1>
+        <p class="directory-intro mb-0">Compare every candidate equally. Filter by position or advocacy platform and review the public information available for each candidate.</p>
     </header>
 
     <section class="discovery-controls" aria-label="Filter and search candidates">
@@ -57,10 +41,7 @@
     </section>
 
     <div class="results-heading">
-        <div>
-            <p class="eyebrow mb-1">2026 National Election Directory</p>
-            <h2 class="h4 mb-0">Browse All Candidates</h2>
-        </div>
+        <h2 class="h4 mb-0">Candidate profiles</h2>
         <p id="candidateCount" class="results-count mb-0" role="status" aria-live="polite">Loading candidates…</p>
     </div>
 

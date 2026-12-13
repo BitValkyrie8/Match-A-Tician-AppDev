@@ -81,6 +81,37 @@ namespace MatchATician.Data.Migrations
                     b.ToTable("CandidatePlatforms");
                 });
 
+            modelBuilder.Entity("MatchATician.Models.Credential", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CandidateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("VerifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId", "Title")
+                        .IsUnique();
+
+                    b.ToTable("Credentials");
+                });
+
             modelBuilder.Entity("MatchATician.Models.Platform", b =>
                 {
                     b.Property<int>("Id")
@@ -116,8 +147,14 @@ namespace MatchATician.Data.Migrations
                     b.Property<string>("EvidenceUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SourceUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("StatusDate")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -440,6 +477,17 @@ namespace MatchATician.Data.Migrations
                     b.Navigation("Platform");
                 });
 
+            modelBuilder.Entity("MatchATician.Models.Credential", b =>
+                {
+                    b.HasOne("MatchATician.Models.Candidate", "Candidate")
+                        .WithMany("Credentials")
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
+                });
+
             modelBuilder.Entity("MatchATician.Models.Promise", b =>
                 {
                     b.HasOne("MatchATician.Models.Candidate", "Candidate")
@@ -535,6 +583,8 @@ namespace MatchATician.Data.Migrations
             modelBuilder.Entity("MatchATician.Models.Candidate", b =>
                 {
                     b.Navigation("CandidatePlatforms");
+
+                    b.Navigation("Credentials");
 
                     b.Navigation("Promises");
 

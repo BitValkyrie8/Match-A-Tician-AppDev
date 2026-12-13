@@ -25,6 +25,7 @@ namespace MatchATician.Models
         public string IntegrityShort { get; set; } = string.Empty;
         public string? IntegritySourceUrl { get; set; }
         public int PlatformMatchCount { get; set; }
+        public int VerifiedCredentialCount { get; set; }
         public bool IsInBallot { get; set; }
     }
 
@@ -40,14 +41,24 @@ namespace MatchATician.Models
         public string IntegrityStatus { get; set; } = string.Empty;
         public string? IntegritySourceUrl { get; set; }
         public DateTime? VerifiedOn { get; set; }
+        public List<CandidateCredentialDto> Credentials { get; set; } = new();
         public List<CandidatePromiseDto> Promises { get; set; } = new();
+    }
+
+    public class CandidateCredentialDto
+    {
+        public string Title { get; set; } = string.Empty;
+        public string? SourceUrl { get; set; }
+        public DateTime? VerifiedOn { get; set; }
     }
 
     public class CandidatePromiseDto
     {
         public string Description { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string? SourceUrl { get; set; }
         public string? EvidenceUrl { get; set; }
+        public DateTime? StatusDate { get; set; }
     }
 
     public class ExistingPickDto

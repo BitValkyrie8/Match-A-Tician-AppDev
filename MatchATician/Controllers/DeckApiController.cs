@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatchATician.Controllers
 {
     [ApiController]
+[AutoValidateAntiforgeryToken]
     [Route("api")]
     public class DeckApiController : ControllerBase
     {
@@ -55,6 +56,7 @@ namespace MatchATician.Controllers
                 .Where(c => !c.IsDeleted)
                 .Include(c => c.CandidatePlatforms)
                     .ThenInclude(cp => cp.Platform)
+                .Include(c => c.Credentials)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(position) &&
@@ -166,6 +168,7 @@ namespace MatchATician.Controllers
                 .Include(c => c.CandidatePlatforms)
                     .ThenInclude(cp => cp.Platform)
                 .Include(c => c.Promises)
+                .Include(c => c.Credentials)
                 .FirstOrDefaultAsync();
 
             if (candidate == null) return NotFound();
@@ -185,13 +188,24 @@ namespace MatchATician.Controllers
                 IntegrityStatus = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
                 IntegritySourceUrl = candidate.IntegritySourceUrl,
                 VerifiedOn = candidate.VerifiedOn,
+                Credentials = candidate.Credentials
+                    .OrderBy(credential => credential.Title)
+                    .Select(credential => new CandidateCredentialDto
+                    {
+                        Title = credential.Title,
+                        SourceUrl = credential.SourceUrl,
+                        VerifiedOn = credential.VerifiedOn
+                    })
+                    .ToList(),
                 Promises = candidate.Promises
                     .OrderBy(promise => promise.Id)
                     .Select(promise => new CandidatePromiseDto
                     {
                         Description = promise.Description,
                         Status = promise.Status.ToString(),
-                        EvidenceUrl = promise.EvidenceUrl
+                        SourceUrl = promise.SourceUrl,
+                        EvidenceUrl = promise.EvidenceUrl,
+                        StatusDate = promise.StatusDate
                     })
                     .ToList()
             };
@@ -611,6 +625,7 @@ namespace MatchATician.Controllers
                 IntegrityShort = string.IsNullOrWhiteSpace(candidate.IntegrityStatus) ? "Unverified" : candidate.IntegrityStatus,
                 IntegritySourceUrl = candidate.IntegritySourceUrl,
                 PlatformMatchCount = platformMatchCount,
+                VerifiedCredentialCount = candidate.Credentials.Count,
                 IsInBallot = isInBallot
             };
         }

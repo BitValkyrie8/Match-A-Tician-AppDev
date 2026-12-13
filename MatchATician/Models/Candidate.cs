@@ -26,6 +26,7 @@ namespace MatchATician.Models
         // Navigation properties
         public ICollection<CandidatePlatform> CandidatePlatforms { get; set; } = new List<CandidatePlatform>();
         public ICollection<Promise> Promises { get; set; } = new List<Promise>();
+        public ICollection<Credential> Credentials { get; set; } = new List<Credential>();
         public ICollection<SlatePick> SlatePicks { get; set; } = new List<SlatePick>();
         public ICollection<VoterFeedback> VoterFeedbacks { get; set; } = new List<VoterFeedback>();
     }
