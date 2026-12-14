@@ -334,15 +334,17 @@ namespace MatchATician.Controllers
                 }
             }
 
-            var newPick = new SlatePick
+            if (!slate.SlatePicks.Any(sp => sp.CandidateId == candidate.Id))
             {
-                SlateId = slate.Id,
-                CandidateId = candidate.Id,
-                Candidate = candidate
-            };
+                var newPick = new SlatePick
+                {
+                    SlateId = slate.Id,
+                    CandidateId = candidate.Id,
+                    Candidate = candidate
+                };
 
-            _db.SlatePicks.Add(newPick);
-            slate.SlatePicks.Add(newPick);
+                _db.SlatePicks.Add(newPick);
+            }
 
             // Remove from passed list if previously passed
             if (passedIds.Remove(candidate.Id))
@@ -362,7 +364,7 @@ namespace MatchATician.Controllers
             SaveHistoryToSession(history);
 
             var updatedSlots = _ballotRules.GetSlotCounts(ToBallotPickItems(slate.SlatePicks));
-            int totalPicked = slate.SlatePicks.Count;
+            int totalPicked = updatedSlots.Pres + updatedSlots.Vp + updatedSlots.Sen;
 
             return Ok(new
             {
@@ -432,7 +434,6 @@ namespace MatchATician.Controllers
                             Candidate = restoredCandidate
                         };
                         _db.SlatePicks.Add(restoredPick);
-                        slate.SlatePicks.Add(restoredPick);
                     }
                 }
 
@@ -648,6 +649,8 @@ namespace MatchATician.Controllers
         {
             return picks
                 .Where(p => p.Candidate != null)
+                .GroupBy(p => p.CandidateId)
+                .Select(g => g.First())
                 .Select(p => new BallotPickItem(
                     p.CandidateId,
                     p.Candidate.FullName,

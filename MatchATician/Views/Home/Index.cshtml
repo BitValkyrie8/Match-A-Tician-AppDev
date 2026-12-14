@@ -1,5 +1,408 @@
+@model MatchATician.Models.HomeDashboardViewModel
 @{
-    ViewData["Title"] = "Discover candidates";
+    ViewData["Title"] = Model.IsAuthenticated ? "Home" : "Build Your Sample Ballot";
 }
 
-<partial name="_CandidateDirectory" />
+@if (Model.IsAuthenticated)
+{
+    <!-- =========================================================
+         SIGNED-IN: VOTER HOME DASHBOARD
+         ========================================================= -->
+    <section class="mat-voter-hero">
+        <div class="mat-container">
+            <div class="mat-eyebrow-light">VOTER HOME DASHBOARD</div>
+            <h1 class="mat-voter-title">Welcome back, @Model.DisplayName</h1>
+            <p class="mat-voter-subtitle">
+                Your sample ballot is saved to your account. Review your 14 national seats,
+                compare candidate records, or print your ballot for election day.
+            </p>
+
+            <div class="mat-voter-actions">
+                <a class="mat-btn mat-btn-gold" asp-controller="Deck" asp-action="Index">
+                    Continue Swiping &rarr;
+                </a>
+                <a class="mat-btn mat-btn-ghost-light" asp-controller="Ballot" asp-action="Index">
+                    Review My Ballot (@Model.TotalSelected/@Model.TotalSeats)
+                </a>
+                <span class="mat-status-pill">
+                    @Model.TotalSelected of @Model.TotalSeats seats filled &middot; @Model.BallotStatusLabel
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <section class="mat-dashboard-body">
+        <div class="mat-container">
+            <div class="mat-seat-grid">
+                <!-- President Card -->
+                <div class="mat-seat-card">
+                    <div class="mat-seat-card-top">
+                        <h2 class="mat-seat-heading">President</h2>
+                        <span class="mat-quota-pill">@Model.PresidentCount/1</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.SelectedPresidentName))
+                    {
+                        <p class="mat-seat-picked">@Model.SelectedPresidentName</p>
+                    }
+                    else
+                    {
+                        <p class="mat-seat-empty">No President selected yet.</p>
+                    }
+                    <a class="mat-seat-btn" asp-controller="Candidates" asp-action="Directory" asp-route-position="President">
+                        Pick President &rarr;
+                    </a>
+                </div>
+
+                <!-- Vice President Card -->
+                <div class="mat-seat-card">
+                    <div class="mat-seat-card-top">
+                        <h2 class="mat-seat-heading">Vice President</h2>
+                        <span class="mat-quota-pill">@Model.VicePresidentCount/1</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.SelectedVicePresidentName))
+                    {
+                        <p class="mat-seat-picked">@Model.SelectedVicePresidentName</p>
+                    }
+                    else
+                    {
+                        <p class="mat-seat-empty">No Vice President selected yet.</p>
+                    }
+                    <a class="mat-seat-btn" asp-controller="Candidates" asp-action="Directory" asp-route-position="Vice President">
+                        Pick Vice President &rarr;
+                    </a>
+                </div>
+
+                <!-- Senators Card -->
+                <div class="mat-seat-card">
+                    <div class="mat-seat-card-top">
+                        <h2 class="mat-seat-heading">Senators</h2>
+                        <span class="mat-quota-pill">@Model.SenatorCount/12</span>
+                    </div>
+                    @if (Model.SelectedSenatorNames.Any())
+                    {
+                        <p class="mat-seat-picked">@string.Join(", ", Model.SelectedSenatorNames.Take(3))@(Model.SelectedSenatorNames.Count > 3 ? $" +{Model.SelectedSenatorNames.Count - 3} more" : "")</p>
+                    }
+                    else
+                    {
+                        <p class="mat-seat-empty">Select up to 12 Senators for your slate.</p>
+                    }
+                    <a class="mat-seat-btn" asp-controller="Candidates" asp-action="Directory" asp-route-position="Senator">
+                        Pick Senators &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <!-- Accountability Callout Banner -->
+            <div class="mat-callout-card">
+                <div class="mat-callout-text">
+                    <div class="mat-eyebrow-teal">POST-ELECTION ACCOUNTABILITY</div>
+                    <h3 class="mat-callout-title">Track campaign promises &amp; record private notes</h3>
+                    <p class="mat-callout-desc">
+                        Monitor fulfilled, in-progress, and pending commitments backed by official sources.
+                    </p>
+                </div>
+                <a class="mat-btn mat-btn-teal" asp-controller="Accountability" asp-action="Index">
+                    Open Accountability Tracker &rarr;
+                </a>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+ 
+    <!-- 1. Hero Section -->
+    <section class="mat-landing-hero">
+        <div class="mat-container mat-hero-grid">
+            <div class="mat-hero-copy">
+                <div class="mat-eyebrow-light">NON-PARTISAN VOTER GUIDE &middot; PHILIPPINES</div>
+                <h1 class="mat-hero-title">
+                    Build your sample ballot<br />
+                    <span class="mat-hero-accent">one candidate at a time.</span>
+                </h1>
+                <p class="mat-hero-subtitle">
+                    Compare verified platforms, check official public integrity records,
+                    and organize your 14 national picks&mdash;with zero rankings, zero match
+                    percentages, and zero political endorsements.
+                </p>
+
+                <div class="mat-hero-cta-row">
+                    <a class="mat-btn mat-btn-gold" asp-controller="Deck" asp-action="Index">
+                        Start Swiping &rarr;
+                    </a>
+                    <a class="mat-btn mat-btn-ghost-light" asp-controller="Candidates" asp-action="Directory">
+                        Browse Candidates
+                    </a>
+                </div>
+
+                <p class="mat-hero-guest-note">
+                    No account required to try.
+                    <a asp-controller="Account" asp-action="Login">Log in</a> or
+                    <a asp-controller="Account" asp-action="Register">sign up</a> to save your ballot across sessions.
+                </p>
+            </div>
+
+            <!-- Interactive Phone Mockup -->
+            <div class="mat-phone-shell" aria-label="Interactive sample ballot preview">
+                <div class="mat-phone-frame">
+                    <div class="mat-phone-status">
+                        <span>9:41</span>
+                        <span class="mat-phone-notch" aria-hidden="true"></span>
+                        <span>5G &middot; 100%</span>
+                    </div>
+
+                    <div class="mat-phone-quotas">
+                        <span class="mat-mini-pill">Pres @Model.PresidentCount/1</span>
+                        <span class="mat-mini-pill">VP @Model.VicePresidentCount/1</span>
+                        <span class="mat-mini-pill mat-mini-pill-gold">Sen @Model.SenatorCount/12</span>
+                    </div>
+
+                    <div class="mat-phone-card" id="heroPreviewCard">
+                        <div class="mat-phone-card-top">
+                            <span class="mat-phone-pos">PRESIDENT</span>
+                            <span class="mat-phone-badge">No cases found</span>
+                        </div>
+                        <div class="mat-phone-mono">MS</div>
+                        <div class="mat-phone-name">Maria Santos</div>
+                        <div class="mat-phone-party">Bagong Bayan</div>
+                        <div class="mat-phone-tags">
+                            <span>Anti-Corruption</span>
+                            <span>Education</span>
+                            <span>+2</span>
+                        </div>
+                    </div>
+
+                    <div class="mat-phone-actions">
+                        <button type="button" class="mat-circle-btn mat-circle-pass" id="previewPassBtn" title="Pass preview">&times;</button>
+                        <a class="mat-circle-btn mat-circle-info" asp-controller="Candidates" asp-action="Directory" title="View candidate details">i</a>
+                        <button type="button" class="mat-circle-btn mat-circle-match" id="previewMatchBtn" title="Match preview">&hearts;</button>
+                    </div>
+
+                    <a class="mat-phone-footer-bar" asp-controller="Ballot" asp-action="Index">
+                        <span>My Sample Ballot</span>
+                        <strong id="previewBallotCount">@Model.TotalSelected/@Model.TotalSeats &rarr;</strong>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Bento Grid Section -->
+    <section class="mat-section mat-section-warm">
+        <div class="mat-container">
+            <div class="mat-eyebrow-teal">INSIDE MATCH-A-TICIAN</div>
+            <h2 class="mat-section-title">
+                A calm, transparent way to research every<br />
+                seat on your ballot.
+            </h2>
+
+            <div class="mat-bento-top">
+                <article class="mat-bento-card mat-accent-teal">
+                    <div class="mat-icon-box mat-icon-teal">&#8644;</div>
+                    <h3>Card-by-Card Swipe Deck</h3>
+                    <p>
+                        Focus on one candidate at a time. Match your choices, pass or undo anytime,
+                        and inspect full profiles without clutter.
+                    </p>
+                </article>
+
+                <article class="mat-bento-card mat-accent-coral">
+                    <div class="mat-icon-box mat-icon-coral">&#10003;</div>
+                    <h3>Public Integrity Records</h3>
+                    <p>
+                        See whether official Sandiganbayan and Ombudsman dockets were checked,
+                        complete with source links and verification dates.
+                    </p>
+                </article>
+
+                <article class="mat-bento-card mat-accent-indigo">
+                    <div class="mat-icon-box mat-icon-indigo">&#9878;</div>
+                    <h3>Equal Weight, Zero Rankings</h3>
+                    <p>
+                        No match percentages, no algorithmic promotion, and no endorsements&mdash;every
+                        candidate receives equal layout weight.
+                    </p>
+                </article>
+            </div>
+
+            <div class="mat-bento-bottom">
+                <article class="mat-bento-card mat-accent-green">
+                    <div class="mat-icon-box mat-icon-green">&#9776;</div>
+                    <h3>Print-Ready 14-Seat Sample Ballot</h3>
+                    <p>
+                        Organize 1 President, 1 Vice President, and up to 12 Senators in a clean
+                        sample ballot you can print, save as an image, or copy for election day.
+                    </p>
+                </article>
+
+                <article class="mat-bento-card mat-accent-sky">
+                    <div class="mat-icon-box mat-icon-sky">&#9733;</div>
+                    <h3>Post-Election Promise Accountability</h3>
+                    <p>
+                        Sign in after elections to track fulfilled, in-progress, and pending
+                        campaign promises backed by official evidence links and your private notes.
+                    </p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. 14-Seat National Slate & Live Sample Ballot Preview -->
+    <section class="mat-section mat-section-soft">
+        <div class="mat-container mat-slate-grid">
+            <div class="mat-slate-left">
+                <div class="mat-eyebrow-teal">14-SEAT NATIONAL SLATE</div>
+                <h2 class="mat-section-title">
+                    Build a complete, conflict-free<br />
+                    sample ballot.
+                </h2>
+                <p class="mat-slate-desc">
+                    Match-A-Tician enforces real ballot limits automatically so your sample slate stays
+                    organized while you compare candidates.
+                </p>
+
+                <div class="mat-seat-math">
+                    <span class="mat-math-pill"><span class="mat-num-badge mat-num-gold">1</span> President</span>
+                    <span class="mat-math-plus">+</span>
+                    <span class="mat-math-pill"><span class="mat-num-badge mat-num-gold">1</span> Vice President</span>
+                    <span class="mat-math-plus">+</span>
+                    <span class="mat-math-pill"><span class="mat-num-badge mat-num-gold">12</span> Senators</span>
+                    <span class="mat-math-plus">=</span>
+                    <span class="mat-math-pill mat-math-total"><span class="mat-num-badge mat-num-teal">14</span> Seats</span>
+                </div>
+
+                <ul class="mat-check-list">
+                    <li>
+                        <span class="mat-check">&#10003;</span>
+                        <span><strong>Smart slot replacement:</strong> Matching a new President, Vice President, or 13th Senator asks which pick to swap.</span>
+                    </li>
+                    <li>
+                        <span class="mat-check">&#10003;</span>
+                        <span><strong>Guest mode included:</strong> Try the full deck immediately in your browser session without creating an account.</span>
+                    </li>
+                    <li>
+                        <span class="mat-check">&#10003;</span>
+                        <span><strong>Independent reference only:</strong> Not affiliated with COMELEC; sample ballots are for personal preparation.</span>
+                    </li>
+                </ul>
+
+                <a class="mat-btn mat-btn-teal" asp-controller="Ballot" asp-action="Index">
+                    Open My Sample Ballot &rarr;
+                </a>
+            </div>
+
+            <div class="mat-preview-card">
+                <div class="mat-preview-header">
+                    <div>
+                        <h3 class="mat-preview-title">Live Sample Ballot Preview</h3>
+                        <p class="mat-preview-sub">Updates as you match candidates</p>
+                    </div>
+                    <span class="mat-preview-badge">@Model.TotalSelected / @Model.TotalSeats selected</span>
+                </div>
+
+                <div class="mat-preview-row-group">
+                    <div class="mat-preview-label-row">
+                        <span>PRESIDENT</span>
+                        <span>@Model.PresidentCount/1</span>
+                    </div>
+                    <div class="mat-preview-slot">
+                        <span>@(Model.SelectedPresidentName ?? "No selection yet")</span>
+                        <a asp-controller="Candidates" asp-action="Directory" asp-route-position="President">Pick &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="mat-preview-row-group">
+                    <div class="mat-preview-label-row">
+                        <span>PRESIDENT</span>
+                        <span>@Model.PresidentCount/1</span>
+                    </div>
+                    <div class="mat-preview-slot">
+                        <span>@(Model.SelectedPresidentName ?? "No selection yet")</span>
+                        <a asp-controller="Deck" asp-action="Index" asp-route-position="President">Pick &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="mat-preview-row-group">
+                    <div class="mat-preview-label-row">
+                        <span>VICE PRESIDENT</span>
+                        <span>@Model.VicePresidentCount/1</span>
+                    </div>
+                    <div class="mat-preview-slot">
+                        <span>@(Model.SelectedVicePresidentName ?? "No selection yet")</span>
+                        <a asp-controller="Deck" asp-action="Index" asp-route-position="Vice President">Pick &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="mat-preview-row-group">
+                    <div class="mat-preview-label-row">
+                        <span>SENATORS</span>
+                        <span>@Model.SenatorCount/12</span>
+                    </div>
+                    <div class="mat-preview-slot">
+                        <span>@(Model.SenatorCount > 0 ? $"{Model.SenatorCount} of 12 Senator slots filled" : "Up to 12 Senator slots open")</span>
+                        <a asp-controller="Deck" asp-action="Index" asp-route-position="Senator">Browse &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Bottom Dark Teal CTA Banner -->
+    <section class="mat-section mat-section-soft mat-bottom-cta-wrap">
+        <div class="mat-container">
+            <div class="mat-bottom-cta">
+                <div class="mat-cta-check">&#10003;</div>
+                <h2>Ready to build your ballot?</h2>
+                <p>
+                    Start swiping through candidates as a guest in seconds, or create a
+                    free voter account to save your slate across sessions.
+                </p>
+                <div class="mat-bottom-cta-btns">
+                    <a class="mat-btn mat-btn-dark-teal" asp-controller="Deck" asp-action="Index">
+                        Start Swiping &rarr;
+                    </a>
+                    <a class="mat-btn mat-btn-white" asp-controller="Candidates" asp-action="Directory">
+                        Explore Directory
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    @if (!Model.IsAuthenticated)
+    {
+        <script>
+            (function () {
+                const sampleCards = [
+                    { pos: "PRESIDENT", badge: "No cases found", mono: "MS", name: "Maria Santos", party: "Bagong Bayan", tags: ["Anti-Corruption", "Education", "+2"] },
+                    { pos: "VICE PRESIDENT", badge: "No cases found", mono: "AD", name: "Ana Dela Cruz", party: "Bagong Bayan", tags: ["Healthcare", "Digital Gov", "+1"] },
+                    { pos: "SENATOR", badge: "No cases found", mono: "BL", name: "Bianca Lim", party: "Green Alliance", tags: ["Environment", "Fisheries", "+1"] }
+                ];
+                let idx = 0;
+                const cardEl = document.getElementById("heroPreviewCard");
+                const passBtn = document.getElementById("previewPassBtn");
+                const matchBtn = document.getElementById("previewMatchBtn");
+
+                function renderSample() {
+                    if (!cardEl) return;
+                    const c = sampleCards[idx % sampleCards.length];
+                    cardEl.innerHTML = `
+                        <div class="mat-phone-card-top">
+                            <span class="mat-phone-pos">${c.pos}</span>
+                            <span class="mat-phone-badge">${c.badge}</span>
+                        </div>
+                        <div class="mat-phone-mono">${c.mono}</div>
+                        <div class="mat-phone-name">${c.name}</div>
+                        <div class="mat-phone-party">${c.party}</div>
+                        <div class="mat-phone-tags">${c.tags.map(t => `<span>${t}</span>`).join("")}</div>
+                    `;
+                }
+
+                passBtn?.addEventListener("click", () => { idx++; renderSample(); });
+                matchBtn?.addEventListener("click", () => { idx++; renderSample(); });
+            })();
+        </script>
+    }
+}

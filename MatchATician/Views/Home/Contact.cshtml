@@ -1,0 +1,76 @@
+﻿@model MatchATician.Models.ContactRequestViewModel
+@{
+    ViewData["Title"] = "Contact & Correction Request";
+}
+
+<section class="mat-info-page">
+    <div class="mat-container mat-info-narrow">
+        <div class="mat-eyebrow-teal">INQUIRIES &amp; DATA CORRECTIONS</div>
+        <h1 class="mat-info-title">Contact &amp; Correction Request</h1>
+        <p class="mat-info-meta">
+            Share feedback, ask a question, or submit a source-backed correction for a candidate or record.
+        </p>
+
+        @if (TempData["ContactSuccess"] is string successMsg)
+        {
+            <div class="mat-alert-success" role="status">
+                @successMsg
+            </div>
+        }
+
+        <div class="mat-info-card">
+            <form asp-controller="Home" asp-action="Contact" method="post" class="mat-contact-form">
+                @Html.AntiForgeryToken()
+
+                <div class="mat-form-group">
+                    <label asp-for="Name" class="mat-form-label">Your Name (optional)</label>
+                    <input asp-for="Name" class="mat-form-input" placeholder="e.g., Mochi" />
+                </div>
+
+                <div class="mat-form-group">
+                    <label asp-for="Email" class="mat-form-label">Email Address (optional, for reply)</label>
+                    <input asp-for="Email" class="mat-form-input" placeholder="you@example.com" />
+                    <span asp-validation-for="Email" class="mat-field-error"></span>
+                </div>
+
+                <div class="mat-form-group">
+                    <label asp-for="Category" class="mat-form-label">Category *</label>
+                    <select asp-for="Category" class="mat-form-input">
+                        <option value="General Inquiry">General Inquiry</option>
+                        <option value="Data Correction">Data Correction</option>
+                        <option value="Source / Evidence Update">Source / Evidence Update</option>
+                        <option value="Bug or Feedback">Bug or Feedback</option>
+                    </select>
+                    <span asp-validation-for="Category" class="mat-field-error"></span>
+                </div>
+
+                <div class="mat-form-group">
+                    <label asp-for="Reference" class="mat-form-label">Candidate or Page Reference *</label>
+                    <input asp-for="Reference" class="mat-form-input" placeholder="e.g., Maria Santos, /Candidates, /Accountability" />
+                    <span asp-validation-for="Reference" class="mat-field-error"></span>
+                </div>
+
+                <div class="mat-form-group">
+                    <label asp-for="Message" class="mat-form-label">Message *</label>
+                    <textarea asp-for="Message" rows="5" class="mat-form-input" placeholder="Describe your question or the exact correction needed..."></textarea>
+                    <span asp-validation-for="Message" class="mat-field-error"></span>
+                </div>
+
+                <div class="mat-form-group">
+                    <label asp-for="SourceUrl" class="mat-form-label">Official Source URL (optional, recommended for corrections)</label>
+                    <input asp-for="SourceUrl" class="mat-form-input" placeholder="https://..." />
+                    <span asp-validation-for="SourceUrl" class="mat-field-error"></span>
+                </div>
+
+                <div class="mat-form-actions">
+                    <button type="submit" class="mat-btn mat-btn-teal">Submit Request</button>
+                    <span class="mat-direct-email">Direct email: <strong>hello@matchatician.ph</strong></span>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f5f7a" />
+    <meta name="theme-color" content="#0b5d66" />
     <title>@ViewData["Title"] - Match-A-Tician</title>
     <script type="importmap"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,71 +11,103 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/home-dashboard.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/print.css" media="print" asp-append-version="true" />
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")"
+<body class="mat-shell-body"
+      data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")"
       data-login-url="@Url.Action("Login", "Account")">
     <a class="skip-link" href="#main-content">Skip to content</a>
 
-    <header class="site-header d-print-none">
-        <nav class="navbar navbar-expand-lg site-navbar" aria-label="Main navigation">
-            <div class="container-fluid site-container">
-                <a class="navbar-brand brand-lockup" asp-controller="Home" asp-action="Index" aria-label="Match-A-Tician home">
-                    <span class="brand-mark" aria-hidden="true">M</span>
-                    <span class="brand-copy">
-                        <span class="brand-name">Match-A-Tician</span>
-                        <span class="brand-caption">Know the candidates. Choose with confidence.</span>
-                    </span>
-                </a>
+    <header class="mat-topbar navbar navbar-expand-lg d-print-none">
+        <div class="mat-container mat-topbar-inner">
+            <a class="mat-brand-link" asp-controller="Home" asp-action="Index" aria-label="Match-A-Tician home">
+                <span class="mat-brand-check" aria-hidden="true">&#10003;</span>
+                <span class="mat-brand-wordmark">Match-A-Tician</span>
+            </a>
 
-                <button class="navbar-toggler nav-toggle" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#primaryNavigation" aria-controls="primaryNavigation"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+            <button class="navbar-toggler mat-nav-toggle" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#matPrimaryNav" aria-controls="matPrimaryNav"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-                <div class="collapse navbar-collapse" id="primaryNavigation">
-                    <ul class="navbar-nav primary-nav ms-lg-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Candidates" asp-action="Directory">Discover</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Deck" asp-action="Index">Swipe Deck</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Ballot" asp-action="Index">My ballot</a>
-                        </li>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a>
-                            </li>
-                        }
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Account" asp-action="Profile">Account</a>
-                            </li>
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
+            <div class="collapse navbar-collapse mat-nav-collapse" id="matPrimaryNav">
+                @{
+                    var curController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                }
+                <nav class="mat-nav-links" aria-label="Primary navigation">
+                    <a class="mat-nav-item @(curController == "Candidates" ? "is-active" : "")"
+                       asp-controller="Candidates" asp-action="Directory">Candidates</a>
+                    <a class="mat-nav-item @(curController == "Deck" ? "is-active" : "")"
+                       asp-controller="Deck" asp-action="Index">Swipe Deck</a>
+                    <a class="mat-nav-item mat-nav-ballot @(curController == "Ballot" ? "is-active" : "")"
+                       asp-controller="Ballot" asp-action="Index">
+                        <span>My Ballot</span>
+                        <span class="mat-nav-count" id="navBallotCount">@(ViewBag.BallotCount ?? 0)</span>
+                    </a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="mat-nav-item @(curController == "Accountability" ? "is-active" : "")"
+                           asp-controller="Accountability" asp-action="Index">Accountability</a>
+                    }
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="mat-nav-item @(curController == "Admin" ? "is-active" : "")"
+                           asp-controller="Admin" asp-action="Index">Admin</a>
+                    }
+                </nav>
+
+                <div class="mat-auth-actions">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="mat-user-pill">
+                            <span class="mat-online-dot" aria-hidden="true"></span>
+                            <span>@(User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "Voter")</span>
+                        </span>
+                        <a class="mat-pill-btn mat-pill-outline" asp-controller="Account" asp-action="Profile">Account</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="mat-pill-btn mat-pill-outline">Logout</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="mat-pill-btn mat-pill-outline" asp-controller="Account" asp-action="Login">Log in</a>
+                        <a class="mat-pill-btn mat-pill-gold" asp-controller="Account" asp-action="Register">Sign up</a>
+                    }
                 </div>
             </div>
-        </nav>
+        </div>
     </header>
 
-    <main id="main-content" role="main" class="site-main">
-        <div class="container-fluid site-container page-content">
-            @RenderBody()
-        </div>
+    <main id="main-content" role="main" class="mat-main-content">
+        @RenderBody()
     </main>
 
-    <footer class="site-footer d-print-none">
-        <div class="container-fluid site-container footer-content">
-            <span>&copy; @DateTime.Now.Year Match-A-Tician &middot; Non-Partisan Civic Voter Guide</span>
-            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="mat-footer d-print-none">
+        <div class="mat-container">
+            <div class="mat-footer-top">
+                <a class="mat-footer-brand" asp-controller="Home" asp-action="Index">
+                    <span class="mat-brand-check mat-brand-check-sm" aria-hidden="true">&#10003;</span>
+                    <span>Match-A-Tician</span>
+                </a>
+
+                <div class="mat-footer-links">
+                    <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+                    <a asp-controller="Home" asp-action="Terms">Terms</a>
+                    <a asp-controller="Home" asp-action="Cookies">Cookies</a>
+                    <a asp-controller="Home" asp-action="Methodology">Methodology</a>
+                    <a asp-controller="Home" asp-action="Contact">Contact</a>
+                </div>
+            </div>
+
+            <div class="mat-footer-bottom">
+                <span>&copy; @DateTime.Now.Year <strong>Match-A-Tician</strong></span>
+                <span><strong>Independent. Not COMELEC.</strong> Sample ballots are for personal voting reference only.</span>
+            </div>
         </div>
     </footer>
 

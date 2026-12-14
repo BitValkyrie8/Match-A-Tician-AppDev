@@ -340,7 +340,6 @@
         }
     }
 
-    /* ---------------- counts & right-hand ballot summary ---------------- */
     function updateCounts() {
         var c = state.counts;
         var totalSelected = (c.pres || 0) + (c.vp || 0) + (c.sen || 0);
@@ -354,6 +353,9 @@
         if (sidePresEl) sidePresEl.textContent = c.pres + '/1';
         if (sideVpEl) sideVpEl.textContent = c.vp + '/1';
         if (sideSenEl) sideSenEl.textContent = c.sen + '/12';
+
+        var navCountEl = document.getElementById('navBallotCount');
+        if (navCountEl) navCountEl.textContent = String(totalSelected);
 
         if (sidePresBox) sidePresBox.classList.toggle('is-full', c.pres >= 1);
         if (sideVpBox) sideVpBox.classList.toggle('is-full', c.vp >= 1);
