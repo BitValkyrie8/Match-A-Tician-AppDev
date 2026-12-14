@@ -1,0 +1,172 @@
+﻿/* print.css — Print / Save as PDF for /Ballot (Sample.cshtml) and the shared read-only ballot (Shared.cshtml)
+   Issue #36 (FR-E2, FR-E3): fits one A4/Letter page, nav and buttons hidden.
+   Linked from _Layout.cshtml with media="print", AFTER site.css so these rules win. */
+
+/* Let the printer / "Save as PDF" pick A4 or Letter; keep the 9mm margin from the original block */
+@page {
+    size: auto;
+    margin: 9mm;
+}
+
+@media print {
+
+    /* ---------- 1. Hide everything that is not the ballot sheet ---------- */
+    .site-header,
+    .site-footer,
+    .skip-link,
+    .no-print,
+    .d-print-none,
+    .ballot-toolbar,
+    .ballot-review-actions,
+    .modal,
+    .modal-backdrop,
+    .toast,
+    .alert,
+    .deck-toast {
+        display: none !important;
+    }
+
+    /* ---------- 2. Page frame: full width, white, colours kept (shaded ovals, barcode) ---------- */
+    html,
+    body {
+        background: #fff !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .site-main,
+    .page-content,
+    .page-content.container-fluid,
+    .site-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+
+    /* ---------- 3. Ballot sheet (moved unchanged from site.css) ---------- */
+    .page-content {
+        padding: 0 !important;
+    }
+
+    .sample-ballot-page {
+        max-width: 100%;
+        padding: 0 !important;
+    }
+
+    .ballot-review-layout {
+        display: block;
+    }
+
+    .sample-ballot-sheet {
+        box-shadow: none !important;
+        border-width: 1.5pt !important;
+        color: #000 !important;
+        background: #fff !important;
+        font-size: 8.5pt;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .ballot-sheet-header,
+    .ballot-section-bar,
+    .ballot-row,
+    .ballot-row.is-empty {
+        color: #000 !important;
+        background: #fff !important;
+    }
+
+    .ballot-section-heading,
+    .ballot-sheet-title,
+    .ballot-candidate-name,
+    .ballot-party-tag,
+    .ballot-integrity-note,
+    .ballot-meta,
+    .ballot-section-instruction {
+        color: #000 !important;
+    }
+
+    .ballot-platforms-line {
+        display: none !important;
+    }
+
+    .ballot-section-bar {
+        border: 1px solid #000;
+    }
+
+    .ballot-row {
+        padding-block: 0.28rem;
+    }
+
+    .sample-ballot-section {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* ---------- 4. Extras ---------- */
+    /* raw integrity status text (e.g. "NotYetReviewed") is not shown on the printed sheet */
+    .ballot-integrity-note {
+        display: none !important;
+    }
+
+    /* shaded ovals must stay solid even if a browser drops background graphics */
+    .ballot-oval.is-shaded {
+        background: #000 !important;
+        border-color: #000 !important;
+    }
+
+    /* ---------- 5. Fill the page: sheet stretches to ~one full page, footer pinned to the bottom (#36) ---------- */
+    .sample-ballot-page.py-2 {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .sample-ballot-sheet {
+        display: flex;
+        flex-direction: column;
+        min-height: 255mm; /* fits both A4 (279mm printable) and Letter (261mm printable) */
+        font-size: 8.5pt;
+    }
+
+    .ballot-sheet-header {
+        padding-top: 0.7rem !important;
+        padding-bottom: 0.7rem !important;
+    }
+
+    /* the body grows to take the spare height; spare room is spread between President / VP / Senators */
+    .ballot-sheet-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding-top: 0.6rem !important;
+        padding-bottom: 0.6rem !important;
+    }
+
+    .sample-ballot-section.mb-4,
+    .ballot-notice-banner.mb-4 {
+        margin-bottom: 0.4rem !important;
+    }
+
+    .ballot-section-bar {
+        padding-top: 0.35rem !important;
+        padding-bottom: 0.35rem !important;
+    }
+
+    .ballot-row,
+    .ballot-row.is-empty {
+        padding-block: 0.3rem;
+    }
+
+    .ballot-sheet-footer {
+        margin-top: auto !important;
+        padding-top: 0.4rem !important;
+        padding-bottom: 0.4rem !important;
+        font-size: 7.5pt;
+    }
+}
