@@ -1,0 +1,507 @@
+﻿/* =====================================================================
+   mat-parity.css — aligns the MVC site with the ideal Match-A-Tician HTML.
+   LOAD THIS LAST in _Layout.cshtml (after the "Styles" section).
+   All values below are copied from the final cascade of the ideal HTML.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. TOKENS
+   The ideal CSS uses --bg, --surface, --border, --text, --muted, --primary,
+   --chip, --accent ... None of these exist in the MVC CSS, so deck.css was
+   silently using its fallbacks (e.g. green #0F6B5A instead of teal).
+   Defining them here fixes that, and the --mat-* / --mt-* remaps below
+   re-colour home-dashboard.css and site.css without editing them.
+   --------------------------------------------------------------------- */
+:root {
+    /* ideal design tokens */
+    --bg: #F4F5F1;
+    --surface: #FFFFFF;
+    --border: #CFD9DD;
+    --text: #102732;
+    --muted: #3C505A;
+    --primary: #08788B;
+    --primary-hover: #075569;
+    --chip: #EDF3F5;
+    --accent: #F2B632;
+    --accent-hover: #E0A422;
+    --accent-text: #1F2937;
+    --success: #176B4B;
+    --success-bg: #E2F4EC;
+    --danger: #A52A20;
+    --danger-bg: #FDECEA;
+    --warning-bg: #FFF1C9;
+    --radius-card: 22px;
+    --radius-pill: 999px;
+    --shadow: 0 4px 18px rgba(12, 42, 52, .07);
+    --shadow-sm: 0 2px 5px rgba(9, 47, 60, .055), 0 10px 24px rgba(9, 47, 60, .085);
+    --shadow-md: 0 5px 12px rgba(9, 47, 60, .08), 0 22px 48px rgba(9, 47, 60, .15);
+    /* home-dashboard.css palette -> ideal palette */
+    --mat-teal-dark: #075569;
+    --mat-teal: #08788B;
+    --mat-teal-mid: #0B8190;
+    --mat-gold: #F2B632;
+    --mat-gold-hover: #E0A422;
+    --mat-ink: #102732;
+    --mat-muted: #3C505A;
+    --mat-bg-warm: #F4F5F1;
+    --mat-border: #CFD9DD;
+    /* site.css palette -> ideal palette */
+    --mt-ink: #102732;
+    --mt-ink-soft: #3C505A;
+    --mt-teal: #08788B;
+    --mt-teal-hover: #075569;
+    --mt-canvas: #F4F5F1;
+    --mt-border: #CFD9DD;
+}
+
+/* ---------------------------------------------------------------------
+   2. GLOBAL FIXES
+   --------------------------------------------------------------------- */
+
+/* The ideal has this; without it any element with its own display value
+   (e.g. .filter-badge { display:inline-flex }) ignores the hidden attribute. */
+[hidden] {
+    display: none !important;
+}
+
+/* site.css sets body { overflow-wrap:anywhere }, which lets flex/grid items
+   shrink to near-zero width and break words mid-letter (pills, chips, nav). */
+body {
+    overflow-wrap: break-word;
+}
+
+/* Same container as the ideal (Bootstrap's .container jumps to 1320px). */
+.container,
+.mat-container {
+    width: 100%;
+    max-width: 1180px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+/* ---------------------------------------------------------------------
+   3. PAGE BACKGROUND (aurora + drifting orbs from the ideal)
+   --------------------------------------------------------------------- */
+html {
+    background-color: #F4F5F1;
+}
+
+.mat-shell-body {
+    background-color: #F4F5F1;
+    background-image: radial-gradient(ellipse at 12% 18%, rgba(242, 182, 50, .12), transparent 34%), radial-gradient(ellipse at 88% 32%, rgba(8, 120, 139, .095), transparent 38%), radial-gradient(ellipse at 52% 94%, rgba(85, 70, 166, .055), transparent 40%), linear-gradient(135deg, #F5F5F0 0%, #F1F6F4 52%, #F7F4F0 100%);
+    background-size: 155% 155%, 165% 165%, 170% 170%, 100% 100%;
+    background-position: 0% 10%, 100% 20%, 48% 100%, center;
+    background-attachment: fixed;
+    animation: mat-aurora-drift 34s ease-in-out infinite alternate;
+    isolation: isolate;
+}
+
+    .mat-shell-body::before,
+    .mat-shell-body::after {
+        content: "";
+        position: fixed;
+        display: block;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: 50%;
+        filter: blur(58px);
+        will-change: transform;
+    }
+
+    .mat-shell-body::before {
+        width: min(42vw, 520px);
+        height: min(42vw, 520px);
+        min-width: 260px;
+        min-height: 260px;
+        top: 4vh;
+        left: -12vw;
+        background: radial-gradient(circle, rgba(11, 157, 164, .27) 0%, rgba(11, 157, 164, .13) 42%, transparent 72%);
+        animation: mat-orb-one 19s ease-in-out infinite alternate;
+    }
+
+    .mat-shell-body::after {
+        width: min(38vw, 470px);
+        height: min(38vw, 470px);
+        min-width: 230px;
+        min-height: 230px;
+        right: -10vw;
+        bottom: 2vh;
+        background: radial-gradient(circle, rgba(242, 182, 50, .28) 0%, rgba(217, 93, 57, .12) 46%, transparent 73%);
+        animation: mat-orb-two 23s ease-in-out infinite alternate;
+    }
+
+@keyframes mat-aurora-drift {
+    0% {
+        background-position: 0% 10%, 100% 20%, 48% 100%, center;
+    }
+
+    50% {
+        background-position: 32% 34%, 64% 58%, 72% 70%, center;
+    }
+
+    100% {
+        background-position: 68% 12%, 8% 42%, 18% 82%, center;
+    }
+}
+
+@keyframes mat-orb-one {
+    0% {
+        transform: translate3d(0, 0, 0) scale(.92);
+    }
+
+    50% {
+        transform: translate3d(17vw, 16vh, 0) scale(1.08);
+    }
+
+    100% {
+        transform: translate3d(34vw, 5vh, 0) scale(.98);
+    }
+}
+
+@keyframes mat-orb-two {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate3d(-18vw, -12vh, 0) scale(.9);
+    }
+
+    100% {
+        transform: translate3d(-32vw, -28vh, 0) scale(1.08);
+    }
+}
+
+@media (max-width: 600px) {
+    .mat-shell-body::before {
+        width: 74vw;
+        height: 74vw;
+        min-width: 220px;
+        min-height: 220px;
+        left: -28vw;
+    }
+
+    .mat-shell-body::after {
+        width: 68vw;
+        height: 68vw;
+        min-width: 200px;
+        min-height: 200px;
+        right: -26vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mat-shell-body,
+    .mat-shell-body::before,
+    .mat-shell-body::after {
+        animation: none !important;
+        will-change: auto;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   4. TOP BAR  (!important needed: home-dashboard.css uses it)
+   --------------------------------------------------------------------- */
+.mat-topbar {
+    background: linear-gradient(112deg, #093F52 0%, #075D72 50%, #08788B 100%) !important;
+    box-shadow: 0 7px 24px rgba(5, 57, 73, .23);
+    border-bottom: 1px solid rgba(255, 255, 255, .14);
+    padding: 12px 0 !important;
+}
+
+.mat-brand-link {
+    font-size: 1.12rem;
+}
+
+.mat-brand-check,
+.mat-brand-check-sm {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 1rem;
+    background: var(--accent);
+    color: var(--accent-text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+
+.mat-nav-links {
+    gap: 6px !important;
+}
+
+.mat-nav-item {
+    font-size: .9rem !important;
+    padding: 8px 14px !important;
+}
+
+.mat-nav-count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .22);
+}
+
+.mat-nav-item.is-active,
+.mat-nav-item.is-active:hover,
+.mat-nav-item.is-active:focus {
+    background: var(--accent) !important;
+    color: var(--accent-text) !important;
+}
+
+    .mat-nav-item.is-active .mat-nav-count {
+        background: rgba(31, 41, 55, .16) !important;
+        color: var(--accent-text) !important;
+    }
+
+.mat-auth-actions {
+    gap: 8px !important;
+}
+
+.mat-pill-btn {
+    min-height: 36px;
+    padding: 6px 14px !important;
+    font-size: .84rem !important;
+}
+
+.mat-pill-gold {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+
+    .mat-pill-gold:hover {
+        background: var(--accent-hover);
+        color: var(--accent-text);
+    }
+
+/* ---------------------------------------------------------------------
+   5. HERO / CTA BACKGROUNDS
+   --------------------------------------------------------------------- */
+.mat-landing-hero {
+    background-image: radial-gradient(ellipse at 78% 18%, rgba(40, 197, 190, .28), transparent 30%), radial-gradient(ellipse at 14% 95%, rgba(242, 182, 50, .24), transparent 31%), radial-gradient(ellipse at 97% 78%, rgba(217, 93, 57, .16), transparent 24%), linear-gradient(128deg, #0A3448 0%, #07586D 50%, #08788B 100%);
+    background-color: #07586D;
+}
+
+.mat-voter-hero {
+    background-image: radial-gradient(ellipse at 86% 8%, rgba(242, 182, 50, .24), transparent 31%), radial-gradient(ellipse at 12% 100%, rgba(217, 93, 57, .14), transparent 30%), linear-gradient(125deg, #0C394C, #0B586D 55%, #08788B);
+}
+
+.mat-bottom-cta {
+    background: radial-gradient(ellipse at 90% 0%, rgba(242, 182, 50, .22), transparent 35%), linear-gradient(125deg, #0C4355, #08788B);
+}
+
+/* ---------------------------------------------------------------------
+   6. FOOTER
+   --------------------------------------------------------------------- */
+.mat-footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .85rem;
+    padding: 24px 0;
+}
+
+.mat-footer-top {
+    border-bottom-color: var(--border);
+}
+
+.mat-footer-links {
+    gap: 14px;
+}
+
+    .mat-footer-links a {
+        color: var(--text) !important;
+        font-weight: 600 !important;
+        font-size: .84rem;
+    }
+
+        .mat-footer-links a:hover,
+        .mat-footer-links a:focus,
+        .mat-footer-links a:active {
+            color: var(--primary) !important;
+        }
+
+/* ---------------------------------------------------------------------
+   7. SWIPE DECK
+   --------------------------------------------------------------------- */
+.deck-shell {
+    max-width: 1140px;
+}
+
+/* home-dashboard.css forces a gold top border + 18px radius; the ideal has neither */
+.deck-workspace {
+    background: radial-gradient(ellipse at 92% 3%, rgba(8, 120, 139, .055), transparent 34%), linear-gradient(150deg, #FFFFFF, #F7FAF8) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 8px 24px rgba(9, 47, 60, .09) !important;
+}
+
+/* position tabs + Filters sit inside one centred, bordered tray */
+.deck-top-bar {
+    position: relative;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+}
+
+.pos-pill {
+    padding: 6px 11px;
+    font-size: .82rem;
+}
+
+    .pos-pill[data-pos="President"] {
+        --seat-color: #075569;
+        --seat-bg: #E7F3F6;
+        --seat-border: #A9D1DA;
+    }
+
+    .pos-pill[data-pos="Vice President"] {
+        --seat-color: #702B18;
+        --seat-bg: #FDF0EC;
+        --seat-border: #F2C2B3;
+    }
+
+    .pos-pill[data-pos="Senator"] {
+        --seat-color: #35296E;
+        --seat-bg: #F0EEFA;
+        --seat-border: #CEC8EB;
+    }
+
+    .pos-pill[data-pos="President"],
+    .pos-pill[data-pos="Vice President"],
+    .pos-pill[data-pos="Senator"] {
+        color: var(--seat-color);
+        background: var(--seat-bg);
+        border-color: var(--seat-border);
+    }
+
+        .pos-pill[data-pos="President"].active,
+        .pos-pill[data-pos="Vice President"].active,
+        .pos-pill[data-pos="Senator"].active {
+            color: #fff !important;
+            background: var(--seat-color) !important;
+            border-color: var(--seat-color);
+            box-shadow: 0 0 0 2px var(--seat-border);
+        }
+
+    .pos-pill[data-pos=""].active {
+        background: var(--primary) !important;
+        border-color: var(--primary);
+        color: #fff !important;
+    }
+
+.deck-filter-btn {
+    padding: 6px 13px;
+    border-width: 1.5px;
+    font-size: .83rem;
+}
+
+/* progress: plain row (no grey box), thicker gradient bar */
+.deck-progress-row {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    margin-bottom: 14px;
+}
+
+.deck-progress-track {
+    height: 7px;
+    background: #E7EFF0;
+    box-shadow: inset 0 1px 2px rgba(12, 48, 59, .1);
+}
+
+.deck-progress-fill {
+    background: linear-gradient(90deg, #08788B 0%, #10A18D 68%, #26845E 100%);
+}
+
+.deck-passed-pill {
+    background: var(--chip);
+    color: var(--primary);
+    font-size: .78rem;
+    padding: 3px 11px;
+}
+
+    .deck-passed-pill:hover {
+        background: #E4F2F6;
+        color: var(--primary);
+    }
+
+/* stage + card */
+.deck-stage {
+    height: clamp(450px, 58vh, 530px);
+    width: min(100%, 440px);
+}
+
+.swipe-card {
+    box-shadow: 0 10px 22px rgba(7, 48, 62, .14), 0 28px 56px rgba(7, 48, 62, .2);
+}
+
+.swipe-card-name {
+    font-size: 1.65rem;
+}
+
+.swipe-card-overlay {
+    background: linear-gradient(to top, rgba(8, 22, 34, .98) 0%, rgba(8, 22, 34, .94) 34%, rgba(8, 22, 34, .68) 62%, rgba(8, 22, 34, .26) 84%, rgba(8, 22, 34, 0) 100%);
+}
+
+    .swipe-card-overlay,
+    .swipe-card-overlay * {
+        color: #fff;
+    }
+
+.deck-pos-badge {
+    background: #07596B;
+    border: 1px solid #A9D1DA;
+}
+
+.deck-integrity-chip {
+    background: #081622;
+    border-color: rgba(255, 255, 255, .7);
+    color: #fff;
+}
+
+.deck-overlay-chip {
+    background: #233F50;
+    border: 1px solid #B9DCE5;
+    color: #fff;
+}
+
+.deck-circle-pass,
+.deck-circle-match {
+    width: 64px;
+    height: 64px;
+}
+
+/* "Review My Ballot" is a primary pill button in the ideal, not a dark rectangle */
+.deck-ballot-cta {
+    min-height: 42px;
+    padding: 9px 18px;
+    background: var(--primary) !important;
+    border-radius: 999px !important;
+    font-size: .92rem;
+    font-weight: 600 !important;
+}
+
+    .deck-ballot-cta:hover {
+        background: var(--primary-hover) !important;
+        transform: none;
+    }
+
+/* side cards */
+.deck-side-card {
+    padding: 22px;
+    box-shadow: var(--shadow-sm);
+}
+
+.qg-profile-btn {
+    border-radius: 999px;
+}
