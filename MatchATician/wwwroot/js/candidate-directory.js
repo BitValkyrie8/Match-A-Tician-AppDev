@@ -149,9 +149,16 @@
         const photoUrl = safeUrl(c.photoUrl);
         if (photoUrl) {
             const img = document.createElement("img");
+            img.alt = `${name} profile photo`;
+            img.hidden = true;
+            img.addEventListener("load", () => {
+                img.hidden = false;
+            }, { once: true });
+            img.addEventListener("error", () => {
+                console.warn("Failed to load candidate photo:", photoUrl);
+                img.hidden = true;
+            }, { once: true });
             img.src = photoUrl;
-            img.alt = "";
-            img.addEventListener("error", () => img.remove(), { once: true });
             avatar.prepend(img);
         }
         const heading = h("div", "dir-card-heading");
