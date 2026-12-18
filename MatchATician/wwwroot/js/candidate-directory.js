@@ -149,9 +149,16 @@
         const photoUrl = safeUrl(c.photoUrl);
         if (photoUrl) {
             const img = document.createElement("img");
-            img.src = photoUrl;
             img.alt = "";
-            img.addEventListener("error", () => img.remove(), { once: true });
+            img.loading = "lazy";
+            img.hidden = true;
+            img.addEventListener("load", () => {
+                img.hidden = false;
+            }, { once: true });
+            img.addEventListener("error", () => {
+                img.hidden = true;
+            }, { once: true });
+            img.src = photoUrl;
             avatar.prepend(img);
         }
         const heading = h("div", "dir-card-heading");
