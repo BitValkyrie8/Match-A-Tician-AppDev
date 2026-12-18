@@ -149,13 +149,13 @@
         const photoUrl = safeUrl(c.photoUrl);
         if (photoUrl) {
             const img = document.createElement("img");
-            img.alt = "";
-            img.loading = "lazy";
+            img.alt = `${name} profile photo`;
             img.hidden = true;
             img.addEventListener("load", () => {
                 img.hidden = false;
             }, { once: true });
             img.addEventListener("error", () => {
+                console.warn("Failed to load candidate photo:", photoUrl);
                 img.hidden = true;
             }, { once: true });
             img.src = photoUrl;
