@@ -79,8 +79,6 @@ The national slate has 14 total positions: exactly one `President`, exactly one 
 | UI | Razor views and partials including `_CandidateCard` and `_ProfileModal`; responsive, mobile-first CSS and JavaScript |
 | Tests | `MatchATician.Tests`, using xUnit for unit and service-level rule tests |
 
-The attached HTML is a design/prototype reference for the intended experience and interaction patterns. It is a standalone client-side prototype; the .NET MVC, Identity, EF Core, persistence, and authorization architecture described here is the target application implementation. Treat requirements in the PRD and this README as product/build guidance; prototype behavior or sample content does not establish official candidate data or production-ready security.
-
 ### Suggested solution layout
 
 ```text
