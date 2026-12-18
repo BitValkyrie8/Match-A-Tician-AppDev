@@ -3,73 +3,240 @@
     ViewData["Title"] = "Contact & Correction Request";
 }
 
-<section class="mat-info-page">
-    <div class="mat-container mat-info-narrow">
-        <div class="mat-eyebrow-teal">INQUIRIES &amp; DATA CORRECTIONS</div>
-        <h1 class="mat-info-title">Contact &amp; Correction Request</h1>
-        <p class="mat-info-meta">
-            Share feedback, ask a question, or submit a source-backed correction for a candidate or record.
-        </p>
+<style>
+    .contact-page-wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+    }
 
-        @if (TempData["ContactSuccess"] is string successMsg)
-        {
-            <div class="mat-alert-success" role="status">
-                @successMsg
-            </div>
+    .contact-eyebrow {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #0f766e;
+        margin-bottom: 6px;
+    }
+
+    .contact-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 8px;
+        line-height: 1.2;
+    }
+
+    .contact-subtitle {
+        font-size: 0.92rem;
+        color: #475569;
+        margin: 0 0 22px;
+    }
+
+    .contact-divider {
+        border: 0;
+        border-top: 1px solid #d5e0e2;
+        margin: 0 0 24px;
+    }
+
+    .contact-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        padding: 28px 30px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    .contact-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 20px;
+    }
+
+    .contact-field-full {
+        grid-column: 1 / -1;
+    }
+
+    .contact-label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 6px;
+    }
+
+    .contact-input,
+    .contact-select,
+    .contact-textarea {
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        color: #0f172a;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+        .contact-input:focus,
+        .contact-select:focus,
+        .contact-textarea:focus {
+            border-color: #0b6b78;
+            box-shadow: 0 0 0 3px rgba(245, 184, 46, 0.35);
         }
 
-        <div class="mat-info-card">
-            <form asp-controller="Home" asp-action="Contact" method="post" class="mat-contact-form">
-                @Html.AntiForgeryToken()
+    .contact-textarea {
+        min-height: 112px;
+        resize: vertical;
+    }
 
-                <div class="mat-form-group">
-                    <label asp-for="Name" class="mat-form-label">Your Name (optional)</label>
-                    <input asp-for="Name" class="mat-form-input" placeholder="e.g., Mochi" />
-                </div>
+    .contact-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+    }
 
-                <div class="mat-form-group">
-                    <label asp-for="Email" class="mat-form-label">Email Address (optional, for reply)</label>
-                    <input asp-for="Email" class="mat-form-input" placeholder="you@example.com" />
-                    <span asp-validation-for="Email" class="mat-field-error"></span>
-                </div>
+    .contact-submit-btn {
+        background-color: #0b6b78;
+        color: #ffffff;
+        border: none;
+        border-radius: 999px;
+        padding: 11px 24px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
 
-                <div class="mat-form-group">
-                    <label asp-for="Category" class="mat-form-label">Category *</label>
-                    <select asp-for="Category" class="mat-form-input">
-                        <option value="General Inquiry">General Inquiry</option>
-                        <option value="Data Correction">Data Correction</option>
-                        <option value="Source / Evidence Update">Source / Evidence Update</option>
-                        <option value="Bug or Feedback">Bug or Feedback</option>
-                    </select>
-                    <span asp-validation-for="Category" class="mat-field-error"></span>
-                </div>
+        .contact-submit-btn:hover {
+            background-color: #085560;
+            transform: translateY(-1px);
+        }
 
-                <div class="mat-form-group">
-                    <label asp-for="Reference" class="mat-form-label">Candidate or Page Reference *</label>
-                    <input asp-for="Reference" class="mat-form-input" placeholder="e.g., Maria Santos, /Candidates, /Accountability" />
-                    <span asp-validation-for="Reference" class="mat-field-error"></span>
-                </div>
+    .contact-direct-email {
+        font-size: 0.85rem;
+        color: #475569;
+    }
 
-                <div class="mat-form-group">
-                    <label asp-for="Message" class="mat-form-label">Message *</label>
-                    <textarea asp-for="Message" rows="5" class="mat-form-input" placeholder="Describe your question or the exact correction needed..."></textarea>
-                    <span asp-validation-for="Message" class="mat-field-error"></span>
-                </div>
+        .contact-direct-email a {
+            color: #0b6b78;
+            font-weight: 700;
+            text-decoration: none;
+        }
 
-                <div class="mat-form-group">
-                    <label asp-for="SourceUrl" class="mat-form-label">Official Source URL (optional, recommended for corrections)</label>
-                    <input asp-for="SourceUrl" class="mat-form-input" placeholder="https://..." />
-                    <span asp-validation-for="SourceUrl" class="mat-field-error"></span>
-                </div>
+            .contact-direct-email a:hover {
+                text-decoration: underline;
+            }
 
-                <div class="mat-form-actions">
-                    <button type="submit" class="mat-btn mat-btn-teal">Submit Request</button>
-                    <span class="mat-direct-email">Direct email: <strong>hello@matchatician.ph</strong></span>
-                </div>
-            </form>
+    .contact-alert-success {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        margin-bottom: 18px;
+    }
+
+    .contact-validation {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.8rem;
+        color: #b91c1c;
+    }
+
+    @@media (max-width: 640px) {
+        .contact-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .contact-card {
+            padding: 20px;
+        }
+
+        .contact-actions {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+<div class="contact-page-wrap">
+    <div class="contact-eyebrow">Inquiries &amp; Data Corrections</div>
+    <h1 class="contact-title">Contact &amp; Correction Request</h1>
+    <p class="contact-subtitle">
+        Have a question about our methodology or spotted an outdated record? Send us a note with an official source link.
+    </p>
+    <hr class="contact-divider" />
+
+    @if (TempData["ContactSuccess"] != null)
+    {
+        <div class="contact-alert-success" role="status">
+            @TempData["ContactSuccess"]
         </div>
+    }
+
+    <div class="contact-card">
+        <form asp-controller="Home" asp-action="Contact" method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div class="contact-grid">
+                <div>
+                    <label asp-for="Name" class="contact-label">Your Name (optional)</label>
+                    <input asp-for="Name" class="contact-input" placeholder="e.g., Alex Reyes" />
+                    <span asp-validation-for="Name" class="contact-validation"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Email" class="contact-label">Email Address (optional, for reply)</label>
+                    <input asp-for="Email" type="email" class="contact-input" placeholder="you@example.com" />
+                    <span asp-validation-for="Email" class="contact-validation"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Category" class="contact-label">Category *</label>
+                    <select asp-for="Category" class="contact-select" required>
+                        <option value="General Inquiry">General Inquiry</option>
+                        <option value="Data Correction Request">Data Correction Request</option>
+                        <option value="Candidate Record Update">Candidate Record Update</option>
+                        <option value="Technical / Accessibility Issue">Technical / Accessibility Issue</option>
+                    </select>
+                    <span asp-validation-for="Category" class="contact-validation"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Reference" class="contact-label">Candidate or Page Reference *</label>
+                    <input asp-for="Reference" class="contact-input" placeholder="e.g., Maria Santos or /candidates" required />
+                    <span asp-validation-for="Reference" class="contact-validation"></span>
+                </div>
+
+                <div class="contact-field-full">
+                    <label asp-for="Message" class="contact-label">Message *</label>
+                    <textarea asp-for="Message" class="contact-textarea" placeholder="Describe your question or the factual correction needed..." required></textarea>
+                    <span asp-validation-for="Message" class="contact-validation"></span>
+                </div>
+
+                <div class="contact-field-full">
+                    <label asp-for="SourceUrl" class="contact-label">Official Source URL (optional, recommended for corrections)</label>
+                    <input asp-for="SourceUrl" type="url" class="contact-input" placeholder="https://..." />
+                    <span asp-validation-for="SourceUrl" class="contact-validation"></span>
+                </div>
+
+                <div class="contact-actions">
+                    <button type="submit" class="contact-submit-btn">Submit Request</button>
+                    <div class="contact-direct-email">
+                        Direct email: <a href="mailto:hello@matchatician.ph">hello@matchatician.ph</a>
+                    </div>
+                </div>
+            </div>
+        </form>
     </div>
-</section>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

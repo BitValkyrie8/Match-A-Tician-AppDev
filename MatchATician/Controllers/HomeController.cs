@@ -100,11 +100,16 @@ namespace MatchATician.Controllers
             return View();
         }
 
-
         [HttpGet]
         public IActionResult Team()
         {
             return View();
+        }
+
+        [HttpGet]
+        public IActionResult Contact()
+        {
+            return View(new ContactRequestViewModel());
         }
 
         [HttpPost]
@@ -130,6 +135,7 @@ namespace MatchATician.Controllers
             TempData["ContactSuccess"] = "Your message or correction request has been received. Thank you for helping keep Match-A-Tician accurate.";
             return RedirectToAction(nameof(Contact));
         }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
