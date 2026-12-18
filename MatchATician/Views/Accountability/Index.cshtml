@@ -1,200 +1,657 @@
 ﻿@model MatchATician.Models.AccountabilityDashboardViewModel
+@using MatchATician.Models
 @{
     ViewData["Title"] = "Post-Election Accountability";
-    var statusOptions = new[]
-    {
-        ("All", "All Promises"),
-        ("Pending", "Pending"),
-        ("InProgress", "In Progress"),
-        ("Fulfilled", "Fulfilled")
-    };
+    bool accountabilityOn = Model.IsAccountabilityModeActive;
+    string currentFilter = Model.SelectedStatus ?? "All";
+
+    int totalOfficials = Model.TotalWinnersCount;
+    int totalPromises = Model.TotalPromisesCount;
+    int fulfilledCount = Model.FulfilledCount;
+    int inProgressCount = Model.InProgressCount;
+    int pendingCount = Model.PendingCount;
+
+    string avgRatingDisplay = ViewBag.AveragePrivateRating != null
+        ? $"{ViewBag.AveragePrivateRating:0.0} / 5"
+        : "—";
 }
 
-<section class="accountability-page container py-4" aria-labelledby="accountability-title">
-    <div class="mb-4">
-        <p class="text-uppercase small fw-semibold text-muted mb-1">Post-Election Promise Tracker</p>
-        <h1 id="accountability-title" class="h2 mb-2">Accountability Dashboard</h1>
-        <p class="text-muted mb-0">
-            Track campaign promises made by elected officials, monitor progress, and review public verification evidence.
-        </p>
-    </div>
+@section Styles {
+    <style>
+        :root {
+            --mat-teal-dark: #0b4a5e;
+            --mat-teal: #0f5f7a;
+            --mat-teal-light: #177896;
+            --mat-navy: #0b2b3a;
+            --mat-muted: #526a75;
+            --mat-gold: #f4be37;
+            --mat-gold-soft: #fff3cc;
+            --mat-gold-text: #7a5400;
+            --mat-bg-soft: #f2f7f9;
+            --mat-surface: #ffffff;
+            --mat-border: #d7e5ea;
+            --mat-green-bg: #dff5ec;
+            --mat-green-text: #0f6b4b;
+            --mat-cyan-bg: #d9f6fb;
+            --mat-cyan-border: #b3e8f2;
+        }
 
-    @if (!Model.IsAccountabilityModeActive)
+        .acc-wrapper {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 16px 48px;
+        }
+
+        /* Empty / Inactive State */
+        .acc-inactive-kicker {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--mat-muted);
+            margin-bottom: 6px;
+        }
+
+        .acc-inactive-title {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-weight: 800;
+            color: var(--mat-navy);
+            margin-bottom: 8px;
+        }
+
+        .acc-inactive-sub {
+            color: var(--mat-muted);
+            margin-bottom: 24px;
+        }
+
+        .acc-inactive-card {
+            background: var(--mat-cyan-bg);
+            border: 1px solid var(--mat-cyan-border);
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 2px 10px rgba(11, 43, 58, 0.05);
+        }
+
+            .acc-inactive-card h2 {
+                font-size: 1.2rem;
+                font-weight: 700;
+                color: var(--mat-navy);
+                margin-bottom: 6px;
+            }
+
+            .acc-inactive-card p {
+                color: var(--mat-teal-dark);
+                margin-bottom: 16px;
+            }
+
+        .acc-btn-outline {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--mat-teal);
+            color: var(--mat-navy);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            background: transparent;
+            transition: background 0.15s ease;
+        }
+
+            .acc-btn-outline:hover {
+                background: rgba(15, 95, 122, 0.08);
+                color: var(--mat-navy);
+            }
+
+        /* Active Hero Banner */
+        .acc-hero {
+            background: linear-gradient(135deg, var(--mat-navy) 0%, var(--mat-teal) 55%, var(--mat-teal-light) 100%);
+            border-radius: 20px;
+            padding: 32px;
+            color: #ffffff;
+            box-shadow: 0 12px 28px rgba(11, 43, 58, 0.14);
+            margin-bottom: 24px;
+        }
+
+        .acc-hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .acc-kicker {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--mat-gold);
+            margin-bottom: 6px;
+        }
+
+        .acc-hero h1 {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 2rem;
+            margin: 0 0 8px;
+            color: #ffffff;
+        }
+
+        .acc-hero p {
+            margin: 0;
+            max-width: 560px;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: 0.96rem;
+        }
+
+        .acc-active-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            color: var(--mat-navy);
+            font-weight: 700;
+            font-size: 0.82rem;
+            padding: 7px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .acc-active-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--mat-teal);
+        }
+
+        /* Stat Cards inside Hero */
+        .acc-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .acc-stat-card {
+            background: #f5f9fb;
+            border-radius: 14px;
+            padding: 18px 20px;
+            color: var(--mat-navy);
+        }
+
+        .acc-stat-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--mat-muted);
+            margin-bottom: 8px;
+        }
+
+        .acc-stat-value {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--mat-navy);
+            line-height: 1.1;
+        }
+
+        /* Filter Pills */
+        .acc-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .acc-filter-btn {
+            border: 1px solid var(--mat-border);
+            background: var(--mat-surface);
+            color: var(--mat-navy);
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 7px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+            .acc-filter-btn:hover {
+                border-color: var(--mat-teal);
+                background: var(--mat-bg-soft);
+            }
+
+            .acc-filter-btn.active {
+                background: var(--mat-teal);
+                border-color: var(--mat-teal);
+                color: #ffffff;
+            }
+
+        /* Official Cards 2-Column Grid */
+        .acc-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .acc-official-card {
+            background: var(--mat-surface);
+            border: 1px solid var(--mat-border);
+            border-radius: 18px;
+            padding: 22px;
+            box-shadow: 0 4px 14px rgba(11, 43, 58, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .acc-official-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .acc-official-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .acc-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--mat-teal-dark), var(--mat-teal-light));
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .acc-official-name {
+            font-weight: 800;
+            font-size: 1.08rem;
+            color: var(--mat-navy);
+            margin: 0 0 4px;
+        }
+
+        .acc-position-pill {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--mat-muted);
+            background: var(--mat-bg-soft);
+            border: 1px solid var(--mat-border);
+            padding: 2px 10px;
+            border-radius: 999px;
+        }
+
+        .acc-pct-badge {
+            background: var(--mat-green-bg);
+            color: var(--mat-green-text);
+            font-weight: 700;
+            font-size: 0.78rem;
+            padding: 5px 12px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .acc-progress-label {
+            font-size: 0.82rem;
+            color: var(--mat-muted);
+            margin-bottom: 6px;
+        }
+
+        .acc-progress-track {
+            width: 100%;
+            height: 6px;
+            background: #e5eff2;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .acc-progress-fill {
+            height: 100%;
+            background: var(--mat-teal);
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        /* Promise Items */
+        .acc-promise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .acc-promise-item {
+            background: #f8fbfc;
+            border: 1px solid var(--mat-border);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .acc-promise-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .acc-promise-text {
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: var(--mat-navy);
+            line-height: 1.4;
+        }
+
+        .acc-status-badge {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .status-fulfilled {
+            background: var(--mat-green-bg);
+            color: var(--mat-green-text);
+        }
+
+        .status-inprogress {
+            background: var(--mat-gold-soft);
+            color: var(--mat-gold-text);
+        }
+
+        .status-pending {
+            background: #e9eff2;
+            color: var(--mat-muted);
+        }
+
+        .acc-promise-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            color: var(--mat-muted);
+        }
+
+        .acc-link-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #ffffff;
+            border: 1px solid var(--mat-border);
+            color: var(--mat-teal);
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+            text-decoration: none;
+        }
+
+            .acc-link-pill:hover {
+                background: var(--mat-bg-soft);
+                color: var(--mat-navy);
+            }
+
+        /* Collapsible Private Feedback */
+        .acc-feedback-details {
+            border-top: 1px solid #edf3f5;
+            padding-top: 12px;
+            margin-top: auto;
+        }
+
+            .acc-feedback-details summary {
+                font-size: 0.85rem;
+                font-weight: 700;
+                color: var(--mat-navy);
+                cursor: pointer;
+                list-style: none;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .acc-feedback-details summary::-webkit-details-marker {
+                    display: none;
+                }
+
+        .acc-feedback-form {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .acc-feedback-btn {
+            align-self: flex-start;
+            background: var(--mat-teal);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .acc-feedback-btn:hover {
+                background: var(--mat-teal-dark);
+            }
+
+        @@media (max-width: 820px) {
+            .acc-stats-grid,
+            .acc-cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .acc-hero {
+                padding: 24px 20px;
+            }
+
+                .acc-hero h1 {
+                    font-size: 1.6rem;
+                }
+        }
+    </style>
+}
+
+<div class="acc-wrapper">
+    @if (!accountabilityOn)
     {
-        <div class="alert alert-info border shadow-sm" role="status">
-            <h2 class="h5 alert-heading mb-1">Post-Election Accountability Mode is Not Active Yet</h2>
-            <p class="mb-2">
-                Once election winners are proclaimed and an administrator activates Accountability Mode, elected officials and their campaign promise statuses will appear here.
-            </p>
-            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm">
-                Explore Candidates
-            </a>
+        <div class="acc-inactive-kicker">POST-ELECTION PROMISE TRACKER</div>
+        <h1 class="acc-inactive-title">Accountability Dashboard</h1>
+        <p class="acc-inactive-sub">Track campaign promises made by elected officials, monitor progress, and review public verification evidence.</p>
+
+        <div class="acc-inactive-card">
+            <h2>Post-Election Accountability Mode is Not Active Yet</h2>
+            <p>Once election winners are proclaimed and an administrator activates Accountability Mode, elected officials and their campaign promise statuses will appear here.</p>
+            <a asp-controller="Candidates" asp-action="Directory" class="acc-btn-outline">Explore Candidates</a>
         </div>
     }
     else
     {
-        <!-- Summary Metrics -->
-        <div class="row g-3 mb-4">
-            <div class="col-6 col-md-3">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <div class="small text-muted">Elected Officials</div>
-                        <div class="h3 mb-0">@Model.TotalWinnersCount</div>
-                    </div>
+        <!-- Active Hero Banner -->
+        <section class="acc-hero">
+            <div class="acc-hero-top">
+                <div>
+                    <div class="acc-kicker">POST-ELECTION TRACKER</div>
+                    <h1>Post-Election Accountability</h1>
+                    <p>Track fulfilled, in-progress, and pending campaign promises with sourced evidence and your private notes.</p>
+                </div>
+                <span class="acc-active-pill">
+                    <span class="acc-active-dot" aria-hidden="true"></span>
+                    Active Tracking
+                </span>
+            </div>
+
+            <div class="acc-stats-grid">
+                <div class="acc-stat-card">
+                    <div class="acc-stat-label">Tracked Officials</div>
+                    <div class="acc-stat-value">@totalOfficials</div>
+                </div>
+                <div class="acc-stat-card">
+                    <div class="acc-stat-label">Promises Fulfilled</div>
+                    <div class="acc-stat-value">@fulfilledCount / @totalPromises</div>
+                </div>
+                <div class="acc-stat-card">
+                    <div class="acc-stat-label">Avg. Private Rating</div>
+                    <div class="acc-stat-value">@avgRatingDisplay</div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <div class="small text-muted">Total Promises</div>
-                        <div class="h3 mb-0">@Model.TotalPromisesCount</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <div class="small text-muted">Fulfilled</div>
-                        <div class="h3 text-success mb-0">@Model.FulfilledCount</div>
-                        <div class="small text-muted">@Model.FulfillmentRatePercent% completion</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <div class="small text-muted">In Progress / Pending</div>
-                        <div class="h3 mb-0">@Model.InProgressCount <span class="fs-6 text-muted">/ @Model.PendingCount</span></div>
-                    </div>
-                </div>
-            </div>
+        </section>
+
+        <!-- Filter Pills -->
+        <div class="acc-filters" role="group" aria-label="Filter promises by status">
+            <button type="button" class="acc-filter-btn @(currentFilter == "All" ? "active" : "")" data-filter="All">All (@totalPromises)</button>
+            <button type="button" class="acc-filter-btn @(currentFilter == "Fulfilled" ? "active" : "")" data-filter="Fulfilled">Fulfilled (@fulfilledCount)</button>
+            <button type="button" class="acc-filter-btn @(currentFilter == "InProgress" ? "active" : "")" data-filter="InProgress">In Progress (@inProgressCount)</button>
+            <button type="button" class="acc-filter-btn @(currentFilter == "Pending" ? "active" : "")" data-filter="Pending">Pending (@pendingCount)</button>
         </div>
 
-        <!-- Status Filter Pills & Search Form -->
-        <form method="get" asp-controller="Accountability" asp-action="Index" class="card shadow-sm mb-4">
-            <div class="card-body">
-                <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter promises by status">
-                    @foreach (var (value, label) in statusOptions)
-                    {
-                        bool isActive = string.Equals(Model.SelectedStatus, value, StringComparison.OrdinalIgnoreCase);
-                        <a asp-controller="Accountability"
-                           asp-action="Index"
-                           asp-route-status="@value"
-                           asp-route-position="@Model.SelectedPosition"
-                           asp-route-search="@Model.SearchQuery"
-                           class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")">
-                            @label
-                        </a>
-                    }
-                </div>
-
-                <div class="row g-2 align-items-end">
-                    <input type="hidden" name="status" value="@Model.SelectedStatus" />
-                    <div class="col-12 col-md-5">
-                        <label for="accountabilitySearch" class="form-label small mb-1">Search official or party</label>
-                        <input id="accountabilitySearch"
-                               name="search"
-                               type="search"
-                               value="@Model.SearchQuery"
-                               class="form-control form-control-sm"
-                               placeholder="Enter name or party" />
-                    </div>
-                    <div class="col-7 col-md-4">
-                        <label for="accountabilityPosition" class="form-label small mb-1">Position</label>
-                        <select id="accountabilityPosition" name="position" class="form-select form-select-sm">
-                            <option value="All" selected="@(Model.SelectedPosition == "All")">All positions</option>
-                            <option value="President" selected="@(Model.SelectedPosition == "President")">President</option>
-                            <option value="VicePresident" selected="@(Model.SelectedPosition == "VicePresident")">Vice President</option>
-                            <option value="Senator" selected="@(Model.SelectedPosition == "Senator")">Senator</option>
-                        </select>
-                    </div>
-                    <div class="col-5 col-md-3 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
-                        <a asp-controller="Accountability" asp-action="Index" class="btn btn-outline-secondary btn-sm">Reset</a>
-                    </div>
-                </div>
-            </div>
-        </form>
-
-        <!-- Candidate Groups -->
-        @if (Model.CandidateGroups.Count == 0)
+        <!-- Winner Cards Grid -->
+        @if (Model.CandidateGroups == null || !Model.CandidateGroups.Any())
         {
-            <div class="alert alert-light border" role="status">
-                <strong>No matching officials or promises found.</strong>
-                Try clearing your filters or verify that winning candidates have been marked in the Admin dashboard.
+            <div class="acc-inactive-card">
+                <h2>No Elected Officials Marked Yet</h2>
+                <p>Accountability Mode is ON, but no candidates have been marked as winners in the Admin Control Panel yet.</p>
             </div>
         }
         else
         {
-            <div class="d-flex flex-column gap-4">
-                @foreach (var group in Model.CandidateGroups)
+            <div class="acc-cards-grid">
+                @foreach (var official in Model.CandidateGroups)
                 {
-                    <article class="card shadow-sm">
-                        <header class="card-header bg-light py-3">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    var nameParts = (official.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var initials = nameParts.Length >= 2
+                        ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
+                        : (nameParts.Length == 1 ? nameParts[0].Substring(0, Math.Min(2, nameParts[0].Length)).ToUpperInvariant() : "?");
+
+                    int officialTotal = official.TotalPromisesCount;
+                    int officialFulfilled = official.FulfilledCount;
+                    int percent = officialTotal > 0 ? (int)Math.Round((double)officialFulfilled / officialTotal * 100) : 0;
+
+                    <article class="acc-official-card" data-official-card>
+                        <div class="acc-official-header">
+                            <div class="acc-official-left">
+                                <div class="acc-avatar" aria-hidden="true">@initials</div>
                                 <div>
-                                    <div class="d-flex flex-wrap align-items-center gap-2">
-                                        <h2 class="h5 mb-0">@group.FullName</h2>
-                                        <span class="badge bg-dark">@group.PositionLabel</span>
-                                        <span class="badge bg-secondary-subtle text-dark border">@group.Party</span>
+                                    <h2 class="acc-official-name">@official.FullName</h2>
+                                    <span class="acc-position-pill">@(string.IsNullOrWhiteSpace(official.PositionLabel) ? official.Position.ToString() : official.PositionLabel)</span>
+                                </div>
+                            </div>
+                            <span class="acc-pct-badge">@percent% Fulfilled</span>
+                        </div>
+
+                        <div>
+                            <div class="acc-progress-label">@officialFulfilled of @officialTotal promises fulfilled</div>
+                            <div class="acc-progress-track">
+                                <div class="acc-progress-fill" style="width: @(percent)%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="acc-promise-list">
+                            @foreach (var promise in official.Promises)
+                            {
+                                string statusClass = promise.Status switch
+                                {
+                                    PromiseStatus.Fulfilled => "status-fulfilled",
+                                    PromiseStatus.InProgress => "status-inprogress",
+                                    _ => "status-pending"
+                                };
+                                string statusText = !string.IsNullOrWhiteSpace(promise.StatusLabel)
+                                    ? promise.StatusLabel
+                                    : promise.Status switch
+                                    {
+                                        PromiseStatus.Fulfilled => "Fulfilled",
+                                        PromiseStatus.InProgress => "In Progress",
+                                        _ => "Pending"
+                                    };
+
+                                <div class="acc-promise-item" data-status="@promise.Status">
+                                    <div class="acc-promise-top">
+                                        <span class="acc-promise-text">@promise.Description</span>
+                                        <span class="acc-status-badge @statusClass">@statusText</span>
                                     </div>
-                                    <div class="small text-muted mt-1">
-                                        Integrity: @group.IntegrityStatus
-                                        @if (!string.IsNullOrWhiteSpace(group.IntegritySourceUrl))
+                                    <div class="acc-promise-meta">
+                                        @if (!string.IsNullOrWhiteSpace(official.IntegritySourceUrl))
                                         {
-                                            <span>
-                                                &middot; <a href="@group.IntegritySourceUrl" target="_blank" rel="noopener noreferrer">Source</a>
-                                            </span>
+                                            <a href="@official.IntegritySourceUrl" target="_blank" rel="noopener noreferrer" class="acc-link-pill">Source ↗</a>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(promise.EvidenceUrl))
+                                        {
+                                            <a href="@promise.EvidenceUrl" target="_blank" rel="noopener noreferrer" class="acc-link-pill">Evidence ↗</a>
                                         }
                                     </div>
                                 </div>
+                            }
+                        </div>
 
-                                <div class="d-flex flex-wrap gap-1 small">
-                                    <span class="badge bg-success">@group.FulfilledCount Fulfilled</span>
-                                    <span class="badge bg-warning text-dark">@group.InProgressCount In Progress</span>
-                                    <span class="badge bg-secondary">@group.PendingCount Pending</span>
-                                </div>
-                            </div>
-                        </header>
-
-                        <div class="card-body">
-                            @if (group.Promises.Count == 0)
+                        <details class="acc-feedback-details">
+                            <summary>▸ Your private feedback</summary>
+                            @if (User.Identity?.IsAuthenticated == true)
                             {
-                                <p class="text-muted fst-italic small mb-0">No campaign promises recorded for this official yet.</p>
+                                <form asp-controller="Accountability" asp-action="SaveFeedback" method="post" class="acc-feedback-form">
+                                    <input type="hidden" name="candidateId" value="@official.CandidateId" />
+                                    <div class="d-flex align-items-center gap-2">
+                                        <label for="rating-@official.CandidateId" class="small fw-semibold">Rating:</label>
+                                        <select id="rating-@official.CandidateId" name="rating" class="form-select form-select-sm" style="width: auto; border-radius: 8px;">
+                                            <option value="5">5 ★</option>
+                                            <option value="4">4 ★</option>
+                                            <option value="3">3 ★</option>
+                                            <option value="2">2 ★</option>
+                                            <option value="1">1 ★</option>
+                                        </select>
+                                    </div>
+                                    <textarea name="notes" rows="2" class="form-control form-control-sm" style="border-radius: 8px;" placeholder="Add private notes on this official's progress..."></textarea>
+                                    <button type="submit" class="acc-feedback-btn">Save Note</button>
+                                </form>
                             }
                             else
                             {
-                                <ul class="list-group list-group-flush">
-                                    @foreach (var promise in group.Promises)
-                                    {
-                                        <li class="list-group-item px-0 py-3">
-                                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                                                <div class="pe-2">
-                                                    <p class="mb-1 fw-medium">@promise.Description</p>
-                                                    @if (!string.IsNullOrWhiteSpace(promise.EvidenceUrl))
-                                                    {
-                                                        <a href="@promise.EvidenceUrl"
-                                                           target="_blank"
-                                                           rel="noopener noreferrer"
-                                                           class="small">
-                                                            View Verification Evidence &nearr;
-                                                        </a>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="small text-muted">No evidence link attached yet.</span>
-                                                    }
-                                                </div>
-                                                <span class="badge @promise.BadgeCssClass">@promise.StatusLabel</span>
-                                            </div>
-                                        </li>
-                                    }
-                                </ul>
+                                <p class="small text-muted mt-2 mb-0">
+                                    <a asp-controller="Account" asp-action="Login">Log in</a> to save a private star rating and notes.
+                                </p>
                             }
-                        </div>
+                        </details>
                     </article>
                 }
             </div>
         }
     }
-</section>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.acc-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.acc-filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                const filter = btn.getAttribute('data-filter');
+                document.querySelectorAll('.acc-promise-item').forEach(item => {
+                    const match = filter === 'All' || item.getAttribute('data-status') === filter;
+                    if (item instanceof HTMLElement) {
+                        item.style.display = match ? '' : 'none';
+                    }
+                });
+
+                document.querySelectorAll('[data-official-card]').forEach(card => {
+                    const visiblePromises = Array.from(card.querySelectorAll('.acc-promise-item'))
+                        .some(item => item instanceof HTMLElement && item.style.display !== 'none');
+                    if (card instanceof HTMLElement) {
+                        card.style.display = (filter === 'All' || visiblePromises) ? '' : 'none';
+                    }
+                });
+            });
+        });
+    </script>
+}
