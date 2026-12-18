@@ -108,6 +108,12 @@
     function formatPositionLabel(position) {
         return position === 'VicePresident' ? 'Vice President' : (position || '');
     }
+    function matchesSelectedPosition(cand, selectedPos) {
+        if (!selectedPos) return true;
+        var candPos = formatPositionLabel(cand && cand.position).toLowerCase();
+        var targetPos = formatPositionLabel(selectedPos).toLowerCase();
+        return candPos === targetPos;
+    }
 
     function isVerifiedIntegrity(status) {
         var s = String(status || '').toLowerCase();
@@ -272,6 +278,7 @@
 
     function applyFilters() {
         state.candidates = state.allCandidates.filter(function (c) {
+            if (!matchesSelectedPosition(c, state.pos)) return false;
             var party = c.party || 'Independent';
             if (state.partyFilter && party !== state.partyFilter) return false;
             if (state.verifiedOnly && !isVerifiedIntegrity(c.integrityStatus || c.integrityShort)) return false;

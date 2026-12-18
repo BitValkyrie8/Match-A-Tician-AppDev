@@ -6,6 +6,235 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
+    <style>
+        .deck-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 47, 56, 0.55);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1050;
+        }
+
+            .deck-modal-backdrop[hidden] {
+                display: none;
+            }
+
+        .deck-modal-card {
+            width: min(760px, 100%);
+            max-height: 86vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #d2e2e5;
+            border-radius: 20px;
+            padding: 26px 28px;
+            box-shadow: 0 24px 60px rgba(4, 47, 56, 0.25);
+            color: #042f38;
+        }
+
+        .deck-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+
+        .deck-modal-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #0b5d6d;
+            background: #e1f4f7;
+            border: 1px solid #b5dfe6;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+        }
+
+        .deck-modal-title {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #042f38;
+            line-height: 1.2;
+        }
+
+        .deck-modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid #d2e2e5;
+            background: #f4f8f9;
+            color: #526a75;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+
+            .deck-modal-close:hover {
+                background: #e1f4f7;
+                color: #042f38;
+            }
+
+        .deck-modal-sub {
+            margin: 0 0 18px;
+            font-size: 0.92rem;
+            color: #526a75;
+            line-height: 1.45;
+        }
+
+        .replace-pick-list {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .replace-pick-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #d2e2e5;
+            border-radius: 12px;
+            background: #f8fbfc;
+            color: #042f38;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s ease;
+        }
+
+            .replace-pick-item:hover {
+                border-color: #0b5d6d;
+                background: #eef8fa;
+            }
+
+            .replace-pick-item.is-selected,
+            .replace-pick-item[aria-checked="true"] {
+                border-color: #0b5d6d;
+                background: #0b5d6d;
+                color: #ffffff;
+            }
+
+        .replace-pick-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .replace-pick-name {
+            font-weight: 700;
+            font-size: 0.88rem;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .replace-pick-party {
+            font-size: 0.75rem;
+            line-height: 1.25;
+            color: #526a75;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .replace-pick-item.is-selected .replace-pick-party,
+        .replace-pick-item[aria-checked="true"] .replace-pick-party {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .replace-pick-radio {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #9cb4bd;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .replace-pick-item.is-selected .replace-pick-radio,
+        .replace-pick-item[aria-checked="true"] .replace-pick-radio {
+            border-color: #ffffff;
+            background: #ffffff;
+            box-shadow: inset 0 0 0 3px #0b5d6d;
+        }
+
+        .deck-modal-error {
+            color: #b42318;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 0 0 12px;
+        }
+
+        .deck-modal-foot {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            padding-top: 4px;
+        }
+
+        .deck-modal-btn-cancel {
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: 1px solid #d2e2e5;
+            background: #ffffff;
+            color: #042f38;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+        }
+
+            .deck-modal-btn-cancel:hover {
+                background: #f4f8f9;
+            }
+
+        .deck-modal-btn-confirm {
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: none;
+            background: #6fa3ad;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+            .deck-modal-btn-confirm:not(:disabled) {
+                background: #0b5d6d;
+            }
+
+                .deck-modal-btn-confirm:not(:disabled):hover {
+                    background: #053e49;
+                }
+
+            .deck-modal-btn-confirm:disabled {
+                opacity: 0.7;
+                cursor: not-allowed;
+            }
+
+        @@media (max-width: 680px) {
+            .replace-pick-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 }
 
 @* Anti-forgery token: api.js reads this hidden input and sends it as the RequestVerificationToken header *@
@@ -183,4 +412,3 @@
 @section Scripts {
     <script src="~/js/deck.js" asp-append-version="true"></script>
 }
-
