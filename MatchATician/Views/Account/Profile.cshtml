@@ -1,52 +1,74 @@
 ﻿@{
-    ViewData["Title"] = "Account Settings";
+    ViewData["Title"] = "Account & Privacy";
+    var displayName = ViewBag.DisplayName as string ?? User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "Voter";
+    var email = ViewBag.Email as string ?? User.Identity?.Name ?? "Not provided";
+    var role = ViewBag.Role as string ?? (User.IsInRole("Admin") ? "Admin" : "Voter");
+    var ballotCount = (int)(ViewBag.BallotCount ?? 0);
+    var ballotStatus = ballotCount >= 14 ? "Complete" : "Draft";
+    var notesCount = ViewBag.NotesCount ?? 0;
 }
 
 @section Styles {
-    <style>
-        /* Card radius: 16px | Border: 1px | Padding: 16px -> floor: 8px */
-        .account-card {
-            border-radius: 16px;
-            border: 1px solid #dee2e6;
-            padding: 16px;
-            background: #ffffff;
-        }
-
-        .danger-zone {
-            border-radius: 12px;
-            border: 1px solid #f5c2c7;
-            padding: 12px;
-            background: #fff5f5;
-        }
-
-            .danger-zone .btn-nested {
-                border-radius: 6px; /* max(12 - 1 - 12, 12 / 2) = 6px */
-            }
-    </style>
+    <link rel="stylesheet" href="~/css/account-profile.css" asp-append-version="true" />
 }
 
-<div class="container py-4" style="max-width: 640px;">
-    <div class="account-card">
-        <h2 class="h4 mb-1">Account Settings</h2>
-        <p class="text-muted small mb-4">Signed in as <strong>@User.Identity?.Name</strong></p>
+<div class="account-page-wrap">
+    <div class="account-eyebrow">ACCOUNT &amp; DATA PORTABILITY (RA 10173)</div>
+    <h1 class="account-page-title">Account &amp; Privacy</h1>
+    <p class="account-page-subtitle">Manage your profile, export your saved sample ballot data, or permanently delete your account.</p>
+    <hr class="account-divider" />
 
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger" style="border-radius: 12px;">@TempData["Error"]</div>
-        }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" style="border-radius: 12px;">@TempData["Error"]</div>
+    }
 
-        <div class="danger-zone">
-            <h3 class="h6 text-danger fw-bold mb-1">Delete Account &amp; Ballot Data</h3>
-            <p class="small text-muted mb-3">
-                Permanently deletes your account, saved ballot slate, candidate picks, swipe history, and private candidate ratings. This action cannot be undone.
-            </p>
-
-            <form asp-controller="Account" asp-action="DeleteAccount" method="post"
-                  onsubmit="return confirm('Are you sure you want to permanently delete your account and all saved ballot data?');">
-                <button type="submit" class="btn btn-danger btn-sm btn-nested">
-                    Delete My Account Permanently
-                </button>
-            </form>
+    <!-- Card 1: Profile Summary -->
+    <section class="account-card">
+        <h2 class="account-card-title">Profile Summary</h2>
+        <div class="account-summary-row">
+            <strong>Display Name:</strong> <span>@displayName</span>
         </div>
-    </div>
+        <div class="account-summary-row">
+            <strong>Email:</strong> <span>@email</span>
+        </div>
+        <div class="account-summary-row">
+            <strong>Role:</strong>
+            <span class="account-role-pill">@role</span>
+        </div>
+        <div class="account-summary-row">
+            <strong>Saved Ballot Progress:</strong>
+            <span>@ballotCount of 14 seats selected (@ballotStatus)</span>
+        </div>
+        <div class="account-summary-row">
+            <strong>Private Accountability Notes:</strong>
+            <span>@notesCount recorded</span>
+        </div>
+    </section>
+
+    <!-- Card 2: Export Your Data -->
+    <section class="account-card">
+        <h2 class="account-card-title">Export Your Data</h2>
+        <p class="account-card-desc">
+            Download a machine-readable JSON file containing your profile metadata, saved sample ballot slate, and private accountability notes.
+        </p>
+        <a asp-controller="Account" asp-action="ExportData" class="account-btn-outline">
+            Download My Data (JSON)
+        </a>
+    </section>
+
+    <!-- Card 3: Delete Account & Saved Data -->
+    <section class="account-card account-card-danger">
+        <h2 class="account-card-title">Delete Account &amp; Saved Data</h2>
+        <p class="account-card-desc">
+            Permanently remove your account, saved sample ballot slate, and private post-election notes from this system.
+        </p>
+        <form asp-controller="Account" asp-action="DeleteAccount" method="post"
+              onsubmit="return confirm('Are you sure you want to permanently delete your account and all saved ballot data?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="account-btn-danger-outline">
+                Delete My Account
+            </button>
+        </form>
+    </section>
 </div>

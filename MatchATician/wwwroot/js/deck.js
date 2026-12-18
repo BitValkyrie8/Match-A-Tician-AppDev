@@ -114,6 +114,12 @@
         return s.indexOf('verified') !== -1 && s.indexOf('not verified') === -1 && s.indexOf('unverified') === -1;
     }
 
+    function formatIntegrityStatus(status) {
+        if (!status) return 'Not Yet Reviewed';
+        if (status === 'NotYetReviewed') return 'Not Yet Reviewed';
+        return String(status).replace(/([a-z])([A-Z])/g, '$1 $2');
+    }
+
     /* ---------------- data source (mock or live) ---------------- */
     var Mock = (function () {
         var cache = null, picks = { President: [], 'Vice President': [], Senator: [] }, decided = {}, history = [];
@@ -397,7 +403,7 @@
         quickGlanceEl.appendChild(el('p', 'qg-party', cand.party || 'Independent'));
 
         /* Integrity badge + ? tooltip */
-        var statusText = cand.integrityStatus || cand.integrityShort || 'Not verified';
+        var statusText = formatIntegrityStatus(cand.integrityStatus || cand.integrityShort);
         var integrityRow = el('div', 'qg-integrity-row');
         var pill = el('span', 'qg-integrity-pill' + (isVerifiedIntegrity(statusText) ? ' is-verified' : ''), statusText);
         integrityRow.appendChild(pill);
@@ -467,7 +473,7 @@
         card.appendChild(top);
 
         var ov = el('div', 'swipe-card-overlay');
-        ov.appendChild(el('span', 'deck-integrity-chip', c.integrityStatus || c.integrityShort || 'Not verified'));
+        ov.appendChild(el('span', 'deck-integrity-chip', formatIntegrityStatus(c.integrityStatus || c.integrityShort)));
         ov.appendChild(el('div', 'swipe-card-name', c.name));
         ov.appendChild(el('div', 'swipe-card-sub', c.party || 'Independent'));
         ov.appendChild(el('p', 'swipe-card-bio', c.bio || ''));

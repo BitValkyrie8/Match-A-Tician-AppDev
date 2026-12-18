@@ -21,6 +21,8 @@ namespace MatchATician.Data
         public DbSet<VoterFeedback> VoterFeedbacks { get; set; }
         public DbSet<SystemSetting> SystemSettings { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<PromiseHistory> PromiseHistories { get; set; }
+        public DbSet<ContactSubmission> ContactSubmissions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

@@ -165,9 +165,90 @@ namespace MatchATician.Controllers
 
         [Authorize]
         [HttpGet]
-        public IActionResult Profile()
+        public async Task<IActionResult> Profile()
         {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            // Real ballot pick count from your database (distinct candidates)
+            var ballotCount = await _context.Slates
+                .Where(s => s.UserId == user.Id)
+                .SelectMany(s => s.SlatePicks)
+                .Select(p => p.CandidateId)
+                .Distinct()
+                .CountAsync();
+
+            // Real private accountability notes/feedback count
+            var notesCount = await _context.VoterFeedbacks
+                .Where(vf => vf.UserId == user.Id)
+                .CountAsync();
+
+            ViewBag.DisplayName = User.FindFirst("DisplayName")?.Value ?? user.UserName ?? "Voter";
+            ViewBag.Email = user.Email ?? user.UserName ?? "Not provided";
+            ViewBag.Role = roles.FirstOrDefault() ?? "Voter";
+            ViewBag.BallotCount = ballotCount;
+            ViewBag.NotesCount = notesCount;
+
             return View();
+        }
+
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> ExportData()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            var ballotPicks = await _context.Slates
+                .Where(s => s.UserId == user.Id)
+                .SelectMany(s => s.SlatePicks)
+                .Select(p => new
+                {
+                    p.CandidateId
+                })
+                .Distinct()
+                .ToListAsync();
+
+            var feedbackCount = await _context.VoterFeedbacks
+                .Where(vf => vf.UserId == user.Id)
+                .CountAsync();
+
+            var exportPayload = new
+            {
+                exportedAt = DateTime.UtcNow,
+                profile = new
+                {
+                    displayName = User.FindFirst("DisplayName")?.Value ?? user.UserName,
+                    userName = user.UserName,
+                    email = user.Email,
+                    role = roles.FirstOrDefault() ?? "Voter"
+                },
+                ballotProgress = new
+                {
+                    totalSeatsSelected = ballotPicks.Count,
+                    maxSeats = 14,
+                    status = ballotPicks.Count >= 14 ? "Complete" : "Draft",
+                    picks = ballotPicks
+                },
+                privateAccountabilityNotesCount = feedbackCount
+            };
+
+            var json = System.Text.Json.JsonSerializer.Serialize(
+                exportPayload,
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+
+            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            return File(bytes, "application/json", $"match-a-tician-data-{user.UserName}.json");
         }
 
         [Authorize]

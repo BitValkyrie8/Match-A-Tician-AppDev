@@ -505,3 +505,138 @@ html {
 .qg-profile-btn {
     border-radius: 999px;
 }
+
+/* =====================================================================
+   SOLID COLORS ONLY: no gradients (append at the end of mat-parity.css)
+   ===================================================================== */
+
+/* 1. Page background: solid, no aurora, no floating orbs */
+html,
+.mat-shell-body {
+    background: #F4F5F1 !important;
+    background-image: none !important;
+    animation: none !important;
+}
+
+    .mat-shell-body::before,
+    .mat-shell-body::after {
+        display: none !important;
+        content: none !important;
+    }
+
+/* 2. Top bar */
+.mat-topbar,
+.site-header {
+    background: #07586D !important;
+    background-image: none !important;
+}
+
+@media (max-width: 991px) {
+    .mat-nav-collapse {
+        background: #07586D !important;
+    }
+}
+
+/* 3. Hero, voter hero, bottom CTA, auth panel, ballot header */
+.mat-landing-hero,
+.mat-voter-hero,
+.mat-bottom-cta,
+.mat-auth-intro,
+.ballot-sheet-header,
+.sample-ballot-sheet .ballot-sheet-header {
+    background: #07586D !important;
+    background-image: none !important;
+}
+
+.sample-ballot-sheet .ballot-sheet-header {
+    color: #fff;
+}
+
+/* 4. Phone mockup on the landing page */
+.mat-phone-card {
+    background: #0D5E67 !important;
+    background-image: none !important;
+}
+
+.mat-phone-footer-bar,
+.mat-phone-footer-bar:hover {
+    background: #08788B !important;
+    background-image: none !important;
+}
+
+    .mat-phone-footer-bar:hover {
+        background: #075569 !important;
+    }
+
+/* 5. Candidate directory cards: no red / blue / purple top borders, no gradient */
+.dir-card,
+.dir-grid > .dir-card:nth-child(n),
+.dir-grid > .dir-card:nth-child(n):hover,
+.candidate-card,
+.candidate-card:hover {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid var(--border) !important;
+    border-top: 1px solid var(--border) !important;
+}
+
+    .dir-card:hover,
+    .dir-grid > .dir-card:nth-child(n):hover {
+        border-color: #B4C7C0 !important;
+    }
+
+    .candidate-card::before,
+    #candidateResults > :nth-child(n) .candidate-card::before {
+        display: none !important;
+        background: none !important;
+    }
+
+/* 6. Avatars (solid teal) */
+.dir-avatar,
+.avatar-photo-wrap,
+.candidate-avatar {
+    background: #167A98 !important;
+    background-image: none !important;
+}
+
+/* 7. Swipe deck */
+.deck-workspace {
+    background: #FFFFFF !important;
+    background-image: none !important;
+}
+
+.swipe-card {
+    background: #0F5F7A !important;
+    background-image: none !important;
+}
+/* text-readability scrim at the bottom of the card, now a solid panel */
+.swipe-card-overlay {
+    background: rgba(8, 22, 34, .88) !important;
+    background-image: none !important;
+}
+
+.deck-progress-fill {
+    background: #08788B !important;
+    background-image: none !important;
+}
+
+.deck-ballot-cta,
+.deck-ballot-cta:hover {
+    background: #08788B !important;
+    background-image: none !important;
+}
+
+    .deck-ballot-cta:hover {
+        background: #075569 !important;
+    }
+
+/* 8. Other leftover gradients */
+.discovery-hero-card,
+.mat-section-soft {
+    background: #FFFFFF !important;
+    background-image: none !important;
+}
+
+.mat-section-soft {
+    background: #F4F5F1 !important;
+}

@@ -1,229 +1,132 @@
-﻿@model IEnumerable<MatchATician.Models.Candidate>
+﻿@model MatchATician.Models.AdminCandidateListViewModel
 @using MatchATician.Models
 @{
+    Layout = "_AdminLayout";
     ViewData["Title"] = "Admin Dashboard";
-    bool accountabilityOn = ViewBag.AccountabilityMode ?? false;
-    bool showDeleted = ViewBag.ShowDeleted ?? false;
-    var logs = ViewBag.RecentAuditLogs as IEnumerable<AuditLog> ?? Enumerable.Empty<AuditLog>();
+    ViewData["AdminTab"] = "candidates";
 }
 
-<style>
-    /* Card radius: 16px | Border: 1px | Padding: 16px -> floor: 8px */
-    .admin-card {
-        border-radius: 16px;
-        border: 1px solid #dee2e6;
-        padding: 16px;
-        background: #ffffff;
-    }
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="alert">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+}
+@if (TempData["ImportErrors"] != null)
+{
+    <div class="alert alert-warning" role="alert"><strong>Skipped rows:</strong> @TempData["ImportErrors"]</div>
+}
 
-    /* Inner promise card: 12px radius | 1px border | 8px padding -> clamped to half-radius (6px) */
-    .promise-box {
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        padding: 8px;
-        background: #f8fafc;
-    }
-
-        .promise-box .btn-nested,
-        .promise-box .input-nested {
-            border-radius: 6px; /* max(12 - 1 - 8, 12 / 2) = 6px */
-        }
-
-    .admin-header-box {
-        border-radius: 16px;
-        border: 1px solid #dee2e6;
-        padding: 8px 16px;
-        background: #ffffff;
-    }
-
-        .admin-header-box .btn-nested,
-        .admin-card .btn-nested,
-        .admin-card .input-nested {
-            border-radius: 8px; /* max(16 - 1 - 8, 16 / 2) = 8px */
-        }
-</style>
-
-<div class="container py-4">
-    <div class="admin-header-box d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h2 class="h4 mb-0">Admin Control Panel</h2>
-
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <a asp-action="CreateCandidate" class="btn btn-primary btn-nested">+ Add Candidate</a>
-
-            <a asp-action="Index" asp-route-showDeleted="@(!showDeleted)" class="btn btn-outline-secondary btn-nested">
-                @(showDeleted ? "Hide Archived" : "Show Archived")
-            </a>
-
-            <form asp-action="ToggleAccountabilityMode" method="post" class="mb-0">
-                <button type="submit" class="btn btn-nested @(accountabilityOn ? "btn-success" : "btn-outline-secondary")">
-                    Accountability Mode: <strong>@(accountabilityOn ? "ON" : "OFF")</strong>
-                </button>
-            </form>
+<div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+        <div>
+            <div class="eyebrow">Catalog Management</div>
+            <h1 style="font-size:1.4rem;">Candidates (@Model.Total)</h1>
         </div>
+        <a class="btn btn-primary btn-sm" asp-action="CreateCandidate">+ Add Candidate</a>
     </div>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" style="border-radius: 12px;" role="alert">
-            @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
+    <form method="get" asp-action="Index" id="adminFilterForm" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <input class="input" type="search" name="q" id="adminSearchInput" placeholder="Search name or party..."
+               value="@Model.Q" style="flex:1 1 220px;" autocomplete="off" />
+        <select class="select" name="pos" id="adminPosFilter" style="width:auto; min-width:170px;">
+            <option value="">All positions</option>
+            <option value="President" selected="@(Model.Pos == "President")">President</option>
+            <option value="VicePresident" selected="@(Model.Pos == "VicePresident")">Vice President</option>
+            <option value="Senator" selected="@(Model.Pos == "Senator")">Senator</option>
+        </select>
+    </form>
 
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" style="border-radius: 12px;" role="alert">
-            @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
-    @if (TempData["ImportErrors"] != null)
-    {
-        <div class="alert alert-warning small alert-dismissible fade show" style="border-radius: 12px;" role="alert">
-            <strong>Skipped rows:</strong> @TempData["ImportErrors"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
-    <div class="admin-card">
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle mb-0">
-                <thead class="table-light">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Candidate</th><th>Position</th><th>Party</th><th>Integrity</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Rows)
+                {
+                    var party = string.IsNullOrWhiteSpace(c.Party) ? "Independent" : c.Party;
                     <tr>
-                        <th>Candidate</th>
-                        <th>Position &amp; Party</th>
-                        <th>Winner Status</th>
-                        <th>Campaign Promises &amp; Evidence</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var candidate in Model)
-                    {
-                        <tr class="@(candidate.IsDeleted ? "table-secondary text-muted" : "")">
-                            <td class="fw-semibold">
-                                @candidate.FullName
-                                @if (candidate.IsDeleted)
-                                {
-                                    <span class="badge bg-secondary ms-1">Archived</span>
-                                }
-                            </td>
-                            <td>
-                                <div>@candidate.Position</div>
-                                <small class="text-muted">@candidate.Party</small>
-                            </td>
-                            <td>
-                                <form asp-action="ToggleWinner" asp-route-id="@candidate.Id" method="post">
-                                    <button type="submit"
-                                            class="btn btn-sm btn-nested @(candidate.IsWinner ? "btn-warning" : "btn-outline-dark")">
-                                        @(candidate.IsWinner ? "★ Winner" : "Mark Winner")
-                                    </button>
-                                </form>
-                            </td>
-                            <td>
-                                @if (candidate.Promises != null && candidate.Promises.Any())
-                                {
-                                    foreach (var promise in candidate.Promises)
+                        <td class="col-nowrap">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span class="avatar-photo-wrap avatar-sm">
+                                    @if (!string.IsNullOrWhiteSpace(c.PhotoUrl))
                                     {
-                                        <form asp-action="UpdatePromise" method="post" class="promise-box mb-2">
-                                            <input type="hidden" name="promiseId" value="@promise.Id" />
-                                            <div class="small fw-medium mb-1">@promise.Description</div>
-                                            <div class="row g-2 align-items-center">
-                                                <div class="col-md-4">
-                                                    <select name="status" class="form-select form-select-sm input-nested">
-                                                        <option value="@PromiseStatus.Pending" selected="@(promise.Status == PromiseStatus.Pending)">Pending</option>
-                                                        <option value="@PromiseStatus.InProgress" selected="@(promise.Status == PromiseStatus.InProgress)">InProgress</option>
-                                                        <option value="@PromiseStatus.Fulfilled" selected="@(promise.Status == PromiseStatus.Fulfilled)">Fulfilled</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <input type="url" name="evidenceUrl" value="@promise.EvidenceUrl"
-                                                           class="form-control form-control-sm input-nested"
-                                                           placeholder="https://evidence-link..." />
-                                                </div>
-                                                <div class="col-md-2">
-                                                    <button type="submit" class="btn btn-sm btn-primary btn-nested w-100">Save</button>
-                                                </div>
-                                            </div>
-                                        </form>
+                                        <img src="@c.PhotoUrl" alt="" loading="lazy" />
                                     }
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">No promises recorded.</span>
-                                }
-                            </td>
-                            <td>
-                                <div class="d-flex flex-column gap-1">
-                                    <a asp-action="EditCandidate" asp-route-id="@candidate.Id" class="btn btn-sm btn-outline-primary btn-nested">
-                                        Edit
-                                    </a>
-                                    <form asp-action="ToggleDeleteCandidate" asp-route-id="@candidate.Id" method="post">
-                                        <button type="submit" class="btn btn-sm btn-nested w-100 @(candidate.IsDeleted ? "btn-outline-success" : "btn-outline-danger")">
-                                            @(candidate.IsDeleted ? "Restore" : "Archive")
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                                    else
+                                    {
+                                        @AdminDisplay.Initials(c.FullName)
+                                    }
+                                </span>
+                                <strong>@c.FullName</strong>
+                            </div>
+                        </td>
+                        <td class="col-nowrap">@AdminDisplay.PositionLabel(c.Position)</td>
+                        <td class="muted col-party" title="@party">@party</td>
+                        <td class="col-nowrap">
+                            <span class="badge @AdminDisplay.IntegrityBadge(c.IntegrityStatus)"
+                                  title="@AdminDisplay.IntegrityLabel(c.IntegrityStatus)">@AdminDisplay.IntegrityShort(c.IntegrityStatus)</span>
+                        </td>
+                        <td class="col-nowrap">
+                            <div style="display:flex; gap:6px;">
+                                <a class="btn btn-outline btn-sm" asp-action="EditCandidate" asp-route-id="@c.Id">Edit</a>
+                                <form asp-action="DeleteCandidate" method="post" style="margin:0; display:inline;"
+                                      onsubmit="return confirm('Delete @c.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <input type="hidden" name="q" value="@Model.Q" />
+                                    <input type="hidden" name="pos" value="@Model.Pos" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="5" class="muted">No candidates match your search.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
+        <span class="xs muted">Showing @Model.FirstShown–@Model.LastShown of @Model.Total</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline btn-sm" asp-action="Index" asp-route-q="@Model.Q" asp-route-pos="@Model.Pos" asp-route-page="@(Model.Page - 1)">Previous</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline btn-sm" disabled>Previous</button>
+            }
+            <span class="xs" style="font-weight:600;">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-outline btn-sm" asp-action="Index" asp-route-q="@Model.Q" asp-route-pos="@Model.Pos" asp-route-page="@(Model.Page + 1)">Next</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline btn-sm" disabled>Next</button>
+            }
         </div>
     </div>
 
-    <div class="row g-4 mt-2">
-        <div class="col-lg-5">
-            <div class="admin-card h-100">
-                <h3 class="h5 mb-2">Bulk Candidate Import (CSV / JSON)</h3>
-                <p class="small text-muted mb-3">
-                    CSV headers: <code>FullName,Position,Party,Bio,PhotoUrl,IntegrityStatus</code>. Valid positions: <code>President</code>, <code>VicePresident</code>, <code>Senator</code>.
-                </p>
-
-                <form asp-action="BulkImportCandidates" method="post" enctype="multipart/form-data">
-                    <div class="mb-3">
-                        <input type="file" name="importFile" accept=".csv,.json" class="form-control input-nested" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-nested">Upload &amp; Validate</button>
-                </form>
-            </div>
-        </div>
-
-        <div class="col-lg-7">
-            <div class="admin-card h-100">
-                <h3 class="h5 mb-2">Recent Admin Audit Log</h3>
-                @if (!logs.Any())
-                {
-                    <p class="small text-muted mb-0">No admin actions logged yet.</p>
-                }
-                else
-                {
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered align-middle mb-0 small">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Time (UTC)</th>
-                                    <th>Admin</th>
-                                    <th>Action</th>
-                                    <th>Details</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var log in logs)
-                                {
-                                    <tr>
-                                        <td class="text-nowrap">@log.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                                        <td>@log.AdminEmail</td>
-                                        <td><span class="badge bg-secondary">@log.Action</span></td>
-                                        <td>@log.Details</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
+    <details class="bulk-import">
+        <summary>Bulk import (CSV / JSON)</summary>
+        <p class="xs muted" style="margin:10px 0;">
+            CSV headers: <code>FullName,Position,Party,Bio,PhotoUrl,IntegrityStatus</code>.
+            Valid positions: <code>President</code>, <code>VicePresident</code>, <code>Senator</code>.
+        </p>
+        <form asp-action="BulkImportCandidates" method="post" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            @Html.AntiForgeryToken()
+            <input type="file" name="importFile" accept=".csv,.json" class="input" style="flex:1 1 240px;" required />
+            <button type="submit" class="btn btn-primary btn-sm">Upload &amp; Validate</button>
+        </form>
+    </details>
 </div>

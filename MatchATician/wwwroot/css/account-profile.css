@@ -1,0 +1,141 @@
+﻿/* Account & Privacy Page — Matches Match-A-Tician HTML Prototype */
+.account-page-wrap {
+    max-width: 780px;
+    margin: 2.5rem auto 4rem;
+    padding: 0 1.25rem;
+}
+
+.account-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0b6872;
+    margin-bottom: 0.35rem;
+}
+
+.account-page-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #0f2428;
+    margin: 0 0 0.4rem;
+    letter-spacing: -0.02em;
+}
+
+.account-page-subtitle {
+    font-size: 0.95rem;
+    color: #4f6469;
+    margin: 0 0 1.25rem;
+}
+
+.account-divider {
+    border: 0;
+    border-top: 1px solid #d9e4e6;
+    margin: 0 0 1.5rem;
+}
+
+.account-card {
+    background: #ffffff;
+    border: 1px solid #dde6e8;
+    border-radius: 18px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 8px 24px rgba(15, 36, 40, 0.04);
+}
+
+.account-card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f2428;
+    margin: 0 0 0.85rem;
+}
+
+.account-summary-row {
+    font-size: 0.93rem;
+    color: #1f3337;
+    margin-bottom: 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+    .account-summary-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .account-summary-row strong {
+        font-weight: 700;
+        color: #0f2428;
+    }
+
+.account-role-pill {
+    display: inline-block;
+    padding: 0.18rem 0.65rem;
+    border-radius: 999px;
+    background: #eef4f5;
+    border: 1px solid #d5e2e4;
+    color: #1f3b40;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.account-card-desc {
+    font-size: 0.9rem;
+    color: #4f6469;
+    margin: 0 0 1.1rem;
+    line-height: 1.5;
+}
+
+.account-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 1.15rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #cfdadd;
+    color: #0f2428;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+    .account-btn-outline:hover {
+        background: #f2f7f8;
+        border-color: #9cb2b7;
+        color: #0f2428;
+    }
+
+/* Danger Card (Delete Account) */
+.account-card-danger {
+    background: #fffafa;
+    border: 1px solid #f0c9c6;
+}
+
+    .account-card-danger .account-card-title {
+        color: #a93226;
+    }
+
+.account-btn-danger-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 1.15rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #e6a8a2;
+    color: #a93226;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+    .account-btn-danger-outline:hover {
+        background: #fdf0ef;
+        border-color: #c0392b;
+        color: #922b21;
+    }

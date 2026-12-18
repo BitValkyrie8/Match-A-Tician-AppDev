@@ -79,6 +79,9 @@ namespace MatchATician.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("IntegrityNotes")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("IntegritySourceUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -123,6 +126,46 @@ namespace MatchATician.Data.Migrations
                     b.ToTable("CandidatePlatforms");
                 });
 
+            modelBuilder.Entity("MatchATician.Models.ContactSubmission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactSubmissions");
+                });
+
             modelBuilder.Entity("MatchATician.Models.Credential", b =>
                 {
                     b.Property<int>("Id")
@@ -162,6 +205,9 @@ namespace MatchATician.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -189,6 +235,9 @@ namespace MatchATician.Data.Migrations
                     b.Property<string>("EvidenceUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("SourceUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -203,6 +252,43 @@ namespace MatchATician.Data.Migrations
                     b.HasIndex("CandidateId");
 
                     b.ToTable("Promises");
+                });
+
+            modelBuilder.Entity("MatchATician.Models.PromiseHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EvidenceUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OldStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PromiseId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StatusDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PromiseId");
+
+                    b.ToTable("PromiseHistories");
                 });
 
             modelBuilder.Entity("MatchATician.Models.Slate", b =>
@@ -552,6 +638,17 @@ namespace MatchATician.Data.Migrations
                     b.Navigation("Candidate");
                 });
 
+            modelBuilder.Entity("MatchATician.Models.PromiseHistory", b =>
+                {
+                    b.HasOne("MatchATician.Models.Promise", "Promise")
+                        .WithMany("History")
+                        .HasForeignKey("PromiseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Promise");
+                });
+
             modelBuilder.Entity("MatchATician.Models.SlatePick", b =>
                 {
                     b.HasOne("MatchATician.Models.Candidate", "Candidate")
@@ -649,6 +746,11 @@ namespace MatchATician.Data.Migrations
             modelBuilder.Entity("MatchATician.Models.Platform", b =>
                 {
                     b.Navigation("CandidatePlatforms");
+                });
+
+            modelBuilder.Entity("MatchATician.Models.Promise", b =>
+                {
+                    b.Navigation("History");
                 });
 
             modelBuilder.Entity("MatchATician.Models.Slate", b =>

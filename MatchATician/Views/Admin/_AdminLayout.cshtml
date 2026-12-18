@@ -1,0 +1,45 @@
+﻿@{
+    Layout = "_Layout";
+    var tab = ViewData["AdminTab"] as string ?? "candidates";
+    string Active(string name) => tab == name ? "active" : "";
+    int inquiryCount = ViewBag.InquiryCount is int n ? n : 0;
+    bool auditUnseen = ViewBag.AuditUnseen is bool b && b;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-portal.css" asp-append-version="true" />
+}
+
+<div class="mat-admin">
+    <div class="admin-wrap">
+        <div class="admin-layout">
+            <aside class="card">
+                <div class="eyebrow" style="margin-bottom:10px;">Staff Console</div>
+                <nav class="admin-nav" aria-label="Staff Sections">
+                    <a class="admin-nav-btn @Active("candidates")" asp-controller="Admin" asp-action="Index">Candidates</a>
+                    <a class="admin-nav-btn @Active("accountability")" asp-controller="Admin" asp-action="Accountability">Accountability</a>
+                    <a class="admin-nav-btn @Active("inquiries")" asp-controller="Admin" asp-action="Inquiries">
+                        <span>Inquiries</span>
+                        @if (inquiryCount > 0) { <span class="new-dot">@inquiryCount</span> }
+                    </a>
+                    <a class="admin-nav-btn @Active("audit")" asp-controller="Admin" asp-action="Audit">
+                        <span>Audit Log</span>
+                        @if (auditUnseen) { <span class="new-dot">New</span> }
+                    </a>
+                </nav>
+            </aside>
+            <div>
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-host" id="matToastHost" aria-live="polite"
+         data-toast="@(TempData["Toast"] as string)" data-kind="@(TempData["ToastKind"] as string)"></div>
+    <div id="matModalHost"></div>
+    <form id="matTokenForm" method="post" hidden>@Html.AntiForgeryToken()</form>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-portal.js" asp-append-version="true"></script>
+}

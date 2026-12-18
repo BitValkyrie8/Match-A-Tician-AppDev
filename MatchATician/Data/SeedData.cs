@@ -384,7 +384,7 @@ namespace MatchATician.Data
                 };
 
                 var credentialCandidateNames = credentialSeeds.Select(seed => seed.Candidate).Distinct().ToArray();
-                var credentialCandidateIds = await context.Candidates
+                    var credentialCandidateIds = await context.Candidates
                     .Where(candidate => credentialCandidateNames.Contains(candidate.FullName))
                     .ToDictionaryAsync(candidate => candidate.FullName, candidate => candidate.Id);
                 var candidateIds = credentialCandidateIds.Values.ToArray();
