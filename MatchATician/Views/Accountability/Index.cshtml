@@ -11,9 +11,14 @@
     int inProgressCount = Model.InProgressCount;
     int pendingCount = Model.PendingCount;
 
-    string avgRatingDisplay = ViewBag.AveragePrivateRating != null
-        ? $"{ViewBag.AveragePrivateRating:0.0} / 5"
-        : "—";
+    string avgRatingDisplay = "—";
+    if (ViewBag.AveragePrivateRating != null)
+    {
+        double averageRating = Convert.ToDouble(ViewBag.AveragePrivateRating);
+        avgRatingDisplay = averageRating == 5.0
+            ? "5 / 5"
+            : $"{averageRating:0.0} / 5";
+    }
 
     var userFeedbackMap = ViewBag.UserFeedback as Dictionary<int, VoterFeedback> ?? new Dictionary<int, VoterFeedback>();
 }
@@ -272,6 +277,16 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .acc-avatar-img {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center;
+            border: 1px solid var(--mat-border);
             flex-shrink: 0;
         }
 
@@ -570,7 +585,16 @@
                     <article class="acc-official-card" data-official-card>
                         <div class="acc-official-header">
                             <div class="acc-official-left">
-                                <div class="acc-avatar" aria-hidden="true">@initials</div>
+                                @if (!string.IsNullOrWhiteSpace(official.PhotoUrl))
+                                {
+                                    <img src="@official.PhotoUrl"
+                                         alt="@official.FullName"
+                                         class="acc-avatar-img" />
+                                }
+                                else
+                                {
+                                    <div class="acc-avatar" aria-hidden="true">@initials</div>
+                                }
                                 <div>
                                     <h2 class="acc-official-name">@official.FullName</h2>
                                     <span class="acc-position-pill">@(string.IsNullOrWhiteSpace(official.PositionLabel) ? official.Position.ToString() : official.PositionLabel)</span>
