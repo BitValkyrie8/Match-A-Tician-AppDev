@@ -140,13 +140,21 @@ document.addEventListener("click", (event) => {
         const avatar = document.createElement("div");
         avatar.className = "profile-avatar candidate-avatar";
         avatar.setAttribute("aria-hidden", "true");
-        appendText(avatar, "span", "", initials(profile.name));
+        const fallbackInitials = appendText(avatar, "span", "", initials(profile.name));
         const photoUrl = safeWebUrl(profile.photoUrl);
         if (photoUrl) {
             const image = document.createElement("img");
+            image.alt = `${profile.name || "Candidate"} portrait`;
+            image.hidden = true;
+            image.addEventListener("load", () => {
+                image.hidden = false;
+                fallbackInitials.hidden = true;
+            }, { once: true });
+            image.addEventListener("error", () => {
+                image.hidden = true;
+                fallbackInitials.hidden = false;
+            }, { once: true });
             image.src = photoUrl;
-            image.alt = "";
-            image.addEventListener("error", () => image.remove(), { once: true });
             avatar.prepend(image);
         }
 
