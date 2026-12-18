@@ -47,7 +47,7 @@ namespace MatchATician.Controllers
             var winners = await _db.Candidates
                 .AsNoTracking()
                 .Where(c => !c.IsDeleted && c.IsWinner)
-                .Include(c => c.Promises)
+    .Include(c => c.Promises.Where(p => !p.IsDeleted))
                 .OrderBy(c => c.Position)
                 .ThenBy(c => c.FullName)
                 .ThenBy(c => c.Id)

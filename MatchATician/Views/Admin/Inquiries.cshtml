@@ -1,0 +1,61 @@
+﻿@model List<MatchATician.Models.ContactSubmission>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Inquiries";
+    ViewData["AdminTab"] = "inquiries";
+}
+
+<div class="card">
+    <div class="eyebrow">ContactSubmissions</div>
+    <h1 style="font-size:1.4rem; margin-bottom:14px;">Contact &amp; Correction Requests (@Model.Count)</h1>
+
+    @if (Model.Any())
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Created (UTC)</th><th>Category</th><th>Reference</th><th>Sender</th><th>Message</th><th>Source</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="xs muted col-nowrap">@s.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="col-nowrap">
+                                <span class="badge @(s.Category == "Data Correction Request" ? "badge-warning" : "badge-neutral")">@s.Category</span>
+                            </td>
+                            <td><strong>@(string.IsNullOrWhiteSpace(s.Reference) ? "—" : s.Reference)</strong></td>
+                            <td class="xs">
+                                @if (string.IsNullOrWhiteSpace(s.Name) && string.IsNullOrWhiteSpace(s.Email))
+                                {
+                                    <text>—</text>
+                                }
+                                else
+                                {
+                                    @s.Name
+                                    @if (!string.IsNullOrWhiteSpace(s.Name) && !string.IsNullOrWhiteSpace(s.Email)) { <br /> }
+                                    @s.Email
+                                }
+                            </td>
+                            <td class="small">@s.Message</td>
+                            <td class="xs col-nowrap">
+                                @if (!string.IsNullOrWhiteSpace(s.SourceUrl))
+                                {
+                                    <a href="@s.SourceUrl" target="_blank" rel="noopener noreferrer">Source ↗</a>
+                                }
+                                else
+                                {
+                                    <text>—</text>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="small muted">No contact or data correction requests submitted yet.</p>
+    }
+</div>

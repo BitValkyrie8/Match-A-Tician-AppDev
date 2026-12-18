@@ -1,0 +1,252 @@
+﻿@model MatchATician.Models.CandidateFormViewModel
+@using MatchATician.Models
+@{
+    Layout = "_AdminLayout";
+    bool isNew = Model.Id == null;
+    ViewData["Title"] = isNew ? "Add Candidate" : "Edit Candidate";
+    ViewData["AdminTab"] = "candidates";
+
+    var today = Model.Today.ToString("yyyy-MM-dd");
+    bool needsSrc = Model.IntegrityStatus != AdminDisplay.NotReviewed;
+    var photo = Model.PhotoUrl ?? "";
+    bool photoIsData = photo.StartsWith("data:", StringComparison.OrdinalIgnoreCase);
+    var nameForAvatar = string.IsNullOrWhiteSpace(Model.FullName) ? "New Candidate" : Model.FullName;
+    string TabCls(string t) => Model.Tab == t ? "active" : "";
+
+    var tagData = new
+    {
+        tags = Model.Tags.Select(t => new { id = t.Id, name = t.Name }),
+        selected = Model.SelectedPlatformIds,
+        urls = new
+        {
+            list = Url.Action("Tags"),
+            create = Url.Action("CreateTag"),
+            rename = Url.Action("RenameTag"),
+            merge = Url.Action("MergeTag"),
+            del = Url.Action("DeleteTag")
+        }
+    };
+}
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h1 style="font-size:1.35rem;">@(isNew ? "Add Candidate" : "Edit: " + Model.FullName)</h1>
+        <a class="btn btn-outline btn-sm" asp-action="Index">← Back to list</a>
+    </div>
+
+    <div class="tabs-bar">
+        <a class="tab-btn @TabCls("details")" asp-action="@(isNew ? "CreateCandidate" : "EditCandidate")" asp-route-id="@Model.Id" asp-route-tab="details">Details</a>
+        <a class="tab-btn @TabCls("promises")" asp-action="@(isNew ? "CreateCandidate" : "EditCandidate")" asp-route-id="@Model.Id" asp-route-tab="promises">Promises</a>
+        <a class="tab-btn @TabCls("integrity")" asp-action="@(isNew ? "CreateCandidate" : "EditCandidate")" asp-route-id="@Model.Id" asp-route-tab="integrity">Integrity</a>
+    </div>
+
+    @if (Model.Tab == "details")
+    {
+        <form id="adminDetailsForm" method="post" enctype="multipart/form-data" novalidate
+              asp-action="@(isNew ? "CreateCandidate" : "EditCandidate")" asp-route-id="@Model.Id">
+            <div id="edFormErr" class="alert alert-danger" role="alert" hidden="@(Model.Error == null)">@Model.Error</div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label for="edName">Full Name *</label>
+                    <input class="input" id="edName" name="FullName" required value="@Model.FullName" />
+                </div>
+                <div class="field">
+                    <label for="edPos">Position *</label>
+                    <select class="select" id="edPos" name="Position">
+                        <option value="President" selected="@(Model.Position == Position.President)">President</option>
+                        <option value="VicePresident" selected="@(Model.Position == Position.VicePresident)">Vice President</option>
+                        <option value="Senator" selected="@(Model.Position == Position.Senator)">Senator</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="edParty">Party Affiliation</label>
+                <input class="input" id="edParty" name="Party" value="@(Model.Party ?? "Independent")" />
+            </div>
+
+            <div class="field">
+                <label for="edPhotoUrl">Candidate Photo</label>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--bg);">
+                    <div id="edPhotoPreviewHost">
+                        <span class="avatar-photo-wrap avatar-lg">
+                            @if (photo.Length > 0) { <img src="@photo" alt="" /> } else { @AdminDisplay.Initials(nameForAvatar) }
+                        </span>
+                    </div>
+                    <div style="flex:1 1 240px; display:flex; flex-direction:column; gap:8px;">
+                        <input class="input" type="url" id="edPhotoUrl" name="photoUrlInput" placeholder="https://... (or upload below)"
+                               value="@(photoIsData ? "" : photo)" />
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                                Or upload photo (JPG, PNG, WEBP, max 2 MB)
+                                <input type="file" id="edPhotoFile" name="photoFile" accept="image/jpeg,image/png,image/webp" hidden />
+                            </label>
+                            <button type="button" class="btn btn-danger-outline btn-sm" id="edRemovePhotoBtn">Remove photo</button>
+                            <input type="hidden" id="edRemovePhoto" name="removePhoto" value="false" />
+                        </div>
+                        <div id="edPhotoErr" class="xs" style="color:var(--danger); font-weight:600;" role="alert" hidden></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="edTagComboInput">Advocacy tags</label>
+                <div class="chip-row" id="edSelectedTagsHost" style="margin-bottom:8px;"></div>
+                <div id="edNewTagErr" class="xs" style="color:var(--danger); font-weight:600; margin-bottom:6px;" role="alert" hidden></div>
+                <div class="tag-combo-wrap" id="edTagComboWrap">
+                    <input class="input" type="text" id="edTagComboInput" role="combobox" aria-expanded="false" aria-autocomplete="list"
+                           aria-controls="edTagComboMenu" placeholder="Search or add advocacy tags..." autocomplete="off" />
+                    <div class="tag-combo-menu" id="edTagComboMenu" role="listbox" hidden></div>
+                </div>
+                <div id="edTagHidden"></div>
+                <script type="application/json" id="matTagData">@Json.Serialize(tagData)</script>
+            </div>
+
+            <div class="field" style="padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--bg);">
+                <label for="edIntStatus">Integrity record</label>
+                <select class="select int-status-sel" id="edIntStatus" name="IntegrityStatus" data-target="edIntSourceFields">
+                    <option value="NotYetReviewed" selected="@(Model.IntegrityStatus == AdminDisplay.NotReviewed)">Not yet reviewed</option>
+                    <option value="ReviewedNoCaseFound" selected="@(Model.IntegrityStatus == AdminDisplay.NoCaseFound)">No recorded cases in verified sources</option>
+                    <option value="DismissedOrAcquitted" selected="@(Model.IntegrityStatus == AdminDisplay.Dismissed)">Dismissed or acquitted in official records</option>
+                </select>
+                <div id="edIntSourceFields" hidden="@(!needsSrc)" style="margin-top:12px;">
+                    <p class="xs muted" style="margin-bottom:10px;">Use official, public sources only.</p>
+                    <div class="grid-2">
+                        <div class="field" style="margin-bottom:8px;">
+                            <label for="edIntUrl">Source URL *</label>
+                            <input class="input" type="url" id="edIntUrl" name="IntegritySourceUrl" placeholder="https://sb.judiciary.gov.ph/..." value="@Model.IntegritySourceUrl" />
+                        </div>
+                        <div class="field" style="margin-bottom:8px;">
+                            <label for="edIntDate">Verified on *</label>
+                            <input class="input" type="date" id="edIntDate" name="VerifiedOn" max="@today" value="@Model.VerifiedOn?.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div id="edIntInlineErr" class="xs" style="color:var(--danger); font-weight:600;" role="alert" hidden></div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="edBio">Bio (max 500 chars)</label>
+                <textarea class="textarea" id="edBio" name="Bio" maxlength="500">@Model.Bio</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Details</button>
+        </form>
+    }
+    else if (Model.Tab == "integrity")
+    {
+        if (isNew)
+        {
+            <div class="alert alert-warning">Save candidate details first to edit Integrity records.</div>
+        }
+        else
+        {
+            <div class="alert alert-warning">Use official, public sources only. All status changes are written to the Audit Log.</div>
+            <div id="intErr" class="alert alert-danger" role="alert" hidden></div>
+            <form id="adminIntegrityForm" method="post" asp-action="SaveIntegrity" novalidate>
+                <input type="hidden" name="id" value="@Model.Id" />
+                <div class="field">
+                    <label for="intStatus">Integrity record</label>
+                    <select class="select int-status-sel" id="intStatus" name="status" data-target="intTabSourceGroup">
+                        <option value="NotYetReviewed" selected="@(Model.IntegrityStatus == AdminDisplay.NotReviewed)">Not yet reviewed</option>
+                        <option value="ReviewedNoCaseFound" selected="@(Model.IntegrityStatus == AdminDisplay.NoCaseFound)">No recorded cases in verified sources</option>
+                        <option value="DismissedOrAcquitted" selected="@(Model.IntegrityStatus == AdminDisplay.Dismissed)">Dismissed or acquitted in official records</option>
+                    </select>
+                </div>
+                <div id="intTabSourceGroup" hidden="@(!needsSrc)">
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="intUrl">Source URL *</label>
+                            <input class="input" type="url" id="intUrl" name="sourceUrl" placeholder="https://sb.judiciary.gov.ph/..." value="@Model.IntegritySourceUrl" />
+                        </div>
+                        <div class="field">
+                            <label for="intDate">Verified on *</label>
+                            <input class="input" type="date" id="intDate" name="verifiedOn" max="@today" value="@Model.VerifiedOn?.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="intNotes">Neutral Notes</label>
+                    <textarea class="textarea" id="intNotes" name="notes">@Model.IntegrityNotes</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Integrity Record</button>
+            </form>
+        }
+    }
+    else
+    {
+        if (isNew)
+        {
+            <div class="alert alert-warning">Save candidate details first to manage promises.</div>
+        }
+        else
+        {
+            if (!Model.Promises.Any())
+            {
+                <p class="small muted" style="margin-bottom:12px;">No campaign promises recorded yet.</p>
+            }
+            foreach (var pr in Model.Promises)
+            {
+                var badge = pr.Status == PromiseStatus.Fulfilled ? "badge-success" : pr.Status == PromiseStatus.InProgress ? "badge-warning" : "badge-neutral";
+                if (Model.EditPromiseId == pr.Id)
+                {
+                    <form class="promise-item pr-form" method="post" asp-action="EditPromise" novalidate>
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="promiseId" value="@pr.Id" />
+                        <div class="field" style="margin-bottom:8px;">
+                            <label class="xs" for="editPromText-@pr.Id">Promise text *</label>
+                            <input class="input pr-text" id="editPromText-@pr.Id" name="text" value="@pr.Description" />
+                        </div>
+                        <div class="field" style="margin-bottom:8px;">
+                            <label class="xs" for="editPromSource-@pr.Id">Source URL (optional)</label>
+                            <input class="input pr-src" type="url" id="editPromSource-@pr.Id" name="sourceUrl" placeholder="https://..." value="@pr.SourceUrl" />
+                        </div>
+                        <div class="xs pr-err" style="color:var(--danger); font-weight:600; margin-bottom:8px;" role="alert" hidden></div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            <a class="btn btn-outline btn-sm" asp-action="EditCandidate" asp-route-id="@Model.Id" asp-route-tab="promises">Cancel</a>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="promise-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                        <div style="min-width:0; flex:1;">
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                                <span style="font-weight:600; font-size:0.92rem;">@pr.Description</span>
+                                <span class="badge @badge">@PromiseDisplay.Label(pr.Status)</span>
+                            </div>
+                            <div class="xs muted" style="margin-top:4px;">
+                                @if (!string.IsNullOrWhiteSpace(pr.SourceUrl)) { <a href="@pr.SourceUrl" target="_blank" rel="noopener noreferrer">Source ↗</a> } else { <text>No source URL</text> }
+                                @if (pr.StatusDate != null) { <text> · Updated @pr.StatusDate.Value.ToString("yyyy-MM-dd")</text> }
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-shrink:0;">
+                            <a class="btn btn-outline btn-sm" asp-action="EditCandidate" asp-route-id="@Model.Id" asp-route-tab="promises" asp-route-editPromise="@pr.Id">Edit</a>
+                            <button type="button" class="btn btn-danger-outline btn-sm del-prom-btn"
+                                    data-name="@Model.FullName" data-text="@pr.Description"
+                                    data-url="@Url.Action("DeletePromise", "Admin", new { id = Model.Id, promiseId = pr.Id })">Delete</button>
+                        </div>
+                    </div>
+                }
+            }
+
+            <form id="adminAddPromForm" class="pr-form" method="post" asp-action="AddPromise" novalidate
+                  style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <h3 style="font-size:0.95rem; margin-bottom:10px;">Add New Promise (starts as Pending)</h3>
+                <div class="xs pr-err" style="color:var(--danger); font-weight:600; margin-bottom:8px;" role="alert" hidden></div>
+                <div class="field" style="margin-bottom:10px;">
+                    <label for="newPromText">Promise text *</label>
+                    <input class="input pr-text" id="newPromText" name="text" placeholder="Campaign promise text..." />
+                </div>
+                <div class="field" style="margin-bottom:12px;">
+                    <label for="newPromSourceUrl">Source URL (optional)</label>
+                    <input class="input pr-src" type="url" id="newPromSourceUrl" name="sourceUrl" placeholder="https://example.gov.ph/manifesto..." />
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Add Promise</button>
+            </form>
+        }
+    }
+</div>
