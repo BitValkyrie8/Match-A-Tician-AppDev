@@ -123,7 +123,7 @@ document.addEventListener("click", (event) => {
         closeBtn.type = "button";
         closeBtn.className = "btn btn-outline-primary";
         closeBtn.setAttribute("data-bs-dismiss", "modal");
-        closeBtn.textContent = "Close dossier";
+        closeBtn.textContent = "Close";
         profileModalFooter.append(closeBtn);
     }
 
