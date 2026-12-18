@@ -1,0 +1,117 @@
+﻿/* ui-overrides.css — flat colours only. Link LAST in <head> of _Layout.cshtml. */
+
+:root {
+    --mat-page-bg: #E8F1F6; /* page background */
+    --mat-blue: #0F5F7A; /* navbar, heroes, phone mockup, CTAs */
+}
+
+/* 1) PAGE BACKGROUND: one solid colour, no aurora, no floating orbs */
+html,
+body,
+.mat-shell-body {
+    background: var(--mat-page-bg) !important;
+    background-image: none !important;
+    animation: none !important;
+}
+
+    .mat-shell-body::before,
+    .mat-shell-body::after {
+        display: none !important;
+    }
+
+.site-main,
+.page-content,
+.mat-section-warm,
+.mat-section-soft,
+.mat-dashboard-body,
+.mat-info-page {
+    background: transparent !important;
+    background-image: none !important;
+}
+
+/* 2) NAVBAR: one solid blue (desktop + mobile dropdown) */
+.mat-topbar,
+.site-header,
+.site-navbar,
+.mat-nav-collapse {
+    background: var(--mat-blue) !important;
+    background-image: none !important;
+}
+
+@media (min-width: 992px) {
+    .mat-nav-collapse {
+        background: transparent !important;
+    }
+}
+
+/* 3) HEROES / BIG BLUE BLOCKS: one solid blue */
+.mat-landing-hero,
+.mat-voter-hero,
+.mat-bottom-cta,
+.mat-auth-intro,
+.ballot-sheet-header,
+.mat-phone-card,
+.mat-phone-footer-bar,
+.swipe-card {
+    background: var(--mat-blue) !important;
+    background-image: none !important;
+}
+
+    .mat-phone-footer-bar:hover {
+        background: #0B4D63 !important;
+    }
+
+/* 4) WHITE CARDS / PANELS: solid white instead of soft gradients */
+.dir-card,
+.dir-toolbar,
+.deck-workspace,
+.discovery-hero-card,
+.candidate-card,
+.mat-preview-card,
+.mat-bento-card,
+.mat-accent-coral,
+.mat-accent-indigo {
+    background: #FFFFFF !important;
+    background-image: none !important;
+}
+
+/* 5) SMALL GRADIENTS: avatars and progress bar */
+.dir-avatar,
+.candidate-avatar {
+    background: var(--mat-blue) !important;
+    background-image: none !important;
+}
+
+.deck-progress-fill {
+    background: #08788B !important;
+    background-image: none !important;
+}
+
+/* 6) CANDIDATE CARDS: remove the teal / orange / purple top stripe (directory page) */
+.dir-card,
+.dir-grid > .dir-card:nth-child(n),
+.dir-grid > .dir-card:nth-child(n):hover {
+    border-top: 1px solid var(--border, #CFD9DD) !important;
+    border-color: var(--border, #CFD9DD) !important;
+}
+
+    .dir-grid > .dir-card:nth-child(n):hover {
+        border-color: #B4C7D0 !important;
+    }
+
+/* 6b) Same stripe on the older candidate-card markup (site.css) */
+.candidate-card::before,
+#candidateResults > :nth-child(n) .candidate-card::before {
+    display: none !important;
+    background: none !important;
+}
+
+/* 7) Landing-page feature cards: remove the coloured top borders too */
+.mat-accent-teal,
+.mat-accent-coral,
+.mat-accent-indigo,
+.mat-accent-green,
+.mat-accent-sky,
+.mat-preview-card {
+    border-top: 1px solid var(--mat-border, #D8DFE4) !important;
+}
