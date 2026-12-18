@@ -1,16 +1,15 @@
-﻿/* print.css — Print / Save as PDF for /Ballot (Sample.cshtml) and the shared read-only ballot (Shared.cshtml)
-   Issue #36 (FR-E2, FR-E3): fits one A4/Letter page, nav and buttons hidden.
-   Linked from _Layout.cshtml with media="print", AFTER site.css so these rules win. */
+﻿/* print.css: Print / Save as PDF for /Ballot (Sample.cshtml) and Shared.cshtml
+   Look: disclaimer pill on top, one rounded ballot sheet, plain bold section
+   headings, pill-shaped rows with a bubble, faint SAMPLE watermark. */
 
-/* Keep the sample ballot alone on a long-bond sheet at readable text size. */
 @page {
-    size: 8.5in 13in;
-    margin: 0.25in;
+    size: letter;
+    margin: 0.4in;
 }
 
 @media print {
 
-    /* ---------- 1. Hide everything that is not the ballot sheet ---------- */
+    /* ---------- 1. Hide everything that is not the ballot ---------- */
     .site-header,
     .site-footer,
     .mat-topbar,
@@ -20,6 +19,8 @@
     .d-print-none,
     .ballot-toolbar,
     .ballot-review-actions,
+    .ballot-pick-actions,
+    .shareable-link-section,
     .modal,
     .modal-backdrop,
     .toast,
@@ -28,36 +29,31 @@
         display: none !important;
     }
 
-    .sample-ballot-page > :not(.ballot-review-layout),
+    .sample-ballot-page > :not(.ballot-review-layout):not(.ballot-notice-banner),
     .sample-ballot-page .ballot-review-layout > :not(.sample-ballot-sheet) {
         display: none !important;
     }
 
-    .sample-ballot-page .ballot-toolbar,
-    .sample-ballot-page .ballot-review-actions,
-    .sample-ballot-page .ballot-pick-actions,
-    .sample-ballot-page .shareable-link-section {
-        display: none !important;
-    }
-
-    /* ---------- 2. Page frame: full width, white, colours kept (shaded ovals, barcode) ---------- */
+    /* ---------- 2. Page frame ---------- */
     html,
     body {
         background: #fff !important;
+        background-image: none !important;
+        animation: none !important;
         width: auto !important;
         min-height: 0 !important;
         height: auto !important;
         display: block !important;
         overflow: visible !important;
-        scrollbar-width: none !important;
+        color: #000;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
 
-    html::-webkit-scrollbar,
-    body::-webkit-scrollbar {
-        display: none !important;
-    }
+        body::before,
+        body::after {
+            display: none !important;
+        }
 
     .site-main,
     .mat-main-content,
@@ -69,7 +65,6 @@
         max-width: 100% !important;
         width: 100% !important;
         height: auto !important;
-        max-height: none !important;
         overflow: visible !important;
         box-shadow: none !important;
         transform: none !important;
@@ -80,180 +75,350 @@
         text-decoration: none !important;
     }
 
-    /* ---------- 3. Ballot sheet (moved unchanged from site.css) ---------- */
-    .page-content {
-        padding: 0 !important;
-    }
-
-    .sample-ballot-page {
-        display: block !important;
-        max-width: none !important;
-        width: 100% !important;
-        height: auto !important;
-        max-height: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        overflow: visible !important;
-    }
-
+    .sample-ballot-page,
+    .sample-ballot-page.py-2,
     .ballot-review-layout {
         display: block !important;
-        width: 100% !important;
-        height: auto !important;
-        max-height: none !important;
-        overflow: visible !important;
-    }
-
-    .sample-ballot-sheet {
-        box-shadow: none !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        color: #000 !important;
-        background: #fff !important;
-        font-size: 10pt;
-        min-height: 0 !important;
-        height: auto !important;
-        max-height: none !important;
-        width: 100% !important;
         max-width: none !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 0 !important;
         margin: 0 !important;
         overflow: visible !important;
+    }
+
+        /* ---------- 3. Disclaimer pill (top of page) ---------- */
+        .sample-ballot-page > .ballot-notice-banner,
+        .ballot-notice-banner {
+            display: block !important;
+            margin: 0 0 14px !important;
+            padding: 10px 18px !important;
+            border: 1px solid #000 !important;
+            border-radius: 999px !important;
+            background: #fff !important;
+            color: #000 !important;
+            font-size: 9.5pt;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+    /* ---------- 4. Ballot sheet: one rounded box ---------- */
+    .sample-ballot-sheet {
+        position: relative;
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 20px 18px 22px !important;
+        border: 1px solid #000 !important;
+        border-radius: 22px !important;
+        background: #fff !important;
+        box-shadow: none !important;
+        color: #000 !important;
+        font-size: 10pt;
+        overflow: hidden !important;
         transform: none !important;
         zoom: 1 !important;
-        break-inside: auto !important;
-        page-break-inside: auto !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
-    .ballot-sheet-header,
-    .ballot-section-bar,
-    .ballot-row,
-    .ballot-row.is-empty {
-        color: #000 !important;
-        background: #fff !important;
-    }
+        .sample-ballot-sheet .ballot-sheet-body,
+        .sample-ballot-sheet .ballot-sheet-header {
+            display: block !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            background: #fff !important;
+            background-image: none !important;
+            border: 0 !important;
+            color: #000 !important;
+        }
 
-    .ballot-section-heading,
-    .ballot-sheet-title,
-    .ballot-candidate-name,
-    .ballot-party-tag,
-    .ballot-integrity-note,
-    .ballot-meta,
-    .ballot-section-instruction {
-        color: #000 !important;
+        .sample-ballot-sheet .ballot-sheet-body {
+            padding: 0 !important;
+        }
+
+        /* ---------- 5. Header: title left, serial + barcode right ---------- */
+        .sample-ballot-sheet .ballot-sheet-header {
+            padding: 0 0 12px !important;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #D5D5D5 !important;
+        }
+
+    .ballot-header-top {
+        display: flex !important;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
     }
 
     .ballot-kicker,
+    .ballot-tally-strip,
     .ballot-tally-breakdown,
-    .ballot-tally-breakdown strong,
-    .ballot-serial-code,
+    .ballot-tally-badge,
     .ballot-section-count,
-    .slate-status-badge,
-    .ballot-tally-badge {
-        color: #000 !important;
-    }
-
-    .ballot-watermark {
-        color: rgb(14 90 112 / 8%) !important;
-        z-index: 0 !important;
-    }
-
-    .sample-ballot-sheet .ballot-sheet-header,
-    .sample-ballot-sheet .ballot-sheet-body,
-    .sample-ballot-sheet .ballot-sheet-footer,
-    .sample-ballot-sheet .ballot-grid {
-        height: auto !important;
-        max-height: none !important;
-        overflow: visible !important;
-    }
-
-    .ballot-platforms-line {
+    .ballot-platforms-line,
+    .ballot-integrity-note,
+    .ballot-sheet-footer {
         display: none !important;
     }
 
-    .ballot-section-bar {
-        border: 1px solid #000;
+    .ballot-sheet-title {
+        margin: 0 0 8px !important;
+        color: #000 !important;
+        font-size: 20pt;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
     }
 
-    .ballot-row {
-        padding-block: 0.28rem;
+    .ballot-meta {
+        color: #000 !important;
     }
 
+    /* "Guest draft (not saved)" / status badge: white pill, gold outline */
+    .slate-status-badge,
+    .slate-status-badge.is-draft,
+    .slate-status-badge.is-complete {
+        display: inline-flex !important;
+        align-items: center;
+        min-height: 0;
+        margin: 0 !important;
+        padding: 3px 11px !important;
+        border: 1px solid #E5B94A !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 7.5pt;
+        font-weight: 700;
+    }
+
+    .ballot-serial-box {
+        display: flex !important;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+        text-align: right;
+    }
+
+        .ballot-serial-box::before {
+            content: "SAMPLE BALLOT NO.";
+            color: #000;
+            font-size: 8pt;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+
+    .ballot-serial-code {
+        color: #14313B !important;
+        font-size: 13pt;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .ballot-barcode {
+        display: block !important;
+        width: 8.75rem;
+        height: 1.4rem;
+        background: repeating-linear-gradient( 90deg, #000 0 2px, transparent 2px 5px, #000 5px 8px, transparent 8px 10px, #000 10px 11px, transparent 11px 15px) !important;
+    }
+
+    /* ---------- 6. Section headings: plain bold text, no dark bar ---------- */
     .sample-ballot-section {
+        margin: 0 0 12px !important;
         break-inside: auto;
         page-break-inside: auto;
     }
 
-    .ballot-section-bar {
+        .sample-ballot-section.mb-4 {
+            margin-bottom: 12px !important;
+        }
+
+    .sample-ballot-sheet .ballot-section-bar {
+        display: flex !important;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: 5px;
+        padding: 0 !important;
+        margin: 0 0 5px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: #000 !important;
         break-after: avoid-page;
         page-break-after: avoid;
     }
 
+    .sample-ballot-sheet .ballot-section-heading,
+    .sample-ballot-sheet .ballot-section-instruction {
+        display: inline !important;
+        color: #000 !important;
+        font-size: 11.5pt;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none !important;
+    }
+
+    /* ---------- 7. Rows: outlined pills with a bubble ---------- */
+    .ballot-grid {
+        display: flex !important;
+        flex-direction: column;
+        gap: 4px;
+        border: 0 !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+    }
+
     .ballot-row,
-    .ballot-row.is-empty {
+    .ballot-row.is-empty,
+    .ballot-row:last-child {
+        display: flex !important;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 3px 12px !important;
+        border: 1px solid #333 !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        color: #000 !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
     }
 
-    /* ---------- 4. Extras ---------- */
-    /* raw integrity status text (e.g. "NotYetReviewed") is not shown on the printed sheet */
-    .ballot-integrity-note {
-        display: none !important;
+    .ballot-row-main {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
     }
 
-    /* shaded ovals must stay solid even if a browser drops background graphics */
-    .ballot-oval.is-shaded {
-        background: #000 !important;
-        border-color: #000 !important;
+    .ballot-oval {
+        width: 1.35rem;
+        height: 0.8rem;
+        flex: 0 0 1.35rem;
+        border: 1.5px solid #000 !important;
+        border-radius: 999px;
+        background: #fff !important;
     }
 
-    /* ---------- 5. Use the long page height without shrinking ballot text ---------- */
-    .sample-ballot-page.py-2 {
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
+        .ballot-oval.is-shaded {
+            background: #000 !important;
+            border-color: #000 !important;
+        }
+
+    .ballot-slot-num {
+        width: auto;
+        color: #000 !important;
+        font-family: inherit;
+        font-size: 9.5pt;
+        font-weight: 400;
     }
 
-    .sample-ballot-sheet {
-        display: flex !important;
+    /* picked candidate: bold name, party underneath (no pill) */
+    .ballot-candidate-line {
+        display: flex;
         flex-direction: column;
-        min-height: 12.5in !important;
-        height: auto !important;
-        font-size: 10pt;
+        align-items: flex-start;
+        gap: 0;
+        line-height: 1.15;
     }
 
-    .ballot-sheet-header {
-        padding-top: 0.7rem !important;
-        padding-bottom: 0.7rem !important;
+    .ballot-candidate-name {
+        color: #000 !important;
+        font-size: 9.5pt;
+        font-weight: 800;
     }
 
-    /* Spread the three races through the available printable height. */
+    .ballot-party-tag {
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #000 !important;
+        font-size: 8.5pt;
+        font-weight: 400;
+    }
+
+    .ballot-empty-label {
+        color: #000 !important;
+        font-size: 9.5pt;
+        font-style: normal;
+    }
+
+    /* ---------- 8. Faint SAMPLE watermark ---------- */
+    .ballot-watermark {
+        position: absolute;
+        top: 52%;
+        left: 50%;
+        z-index: 0 !important;
+        transform: translate(-50%, -50%) rotate(-32deg);
+        color: rgb(0 0 0 / 6%) !important;
+        font-size: 7rem;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    .ballot-sheet-header,
     .ballot-sheet-body {
-        display: flex !important;
-        flex: 1 1 auto;
-        flex-direction: column;
-        justify-content: space-between;
-        padding-top: 0.35rem !important;
-        padding-bottom: 0.35rem !important;
+        position: relative;
+        z-index: 1;
+    }
+}
+/* No blue, no gray strip under the sheet */
+@media print {
+
+    html:root,
+    html body,
+    html body.mat-shell-body {
+        background: #fff !important;
+        background-image: none !important;
+        box-shadow: none !important;
     }
 
-    .sample-ballot-section.mb-4,
-    .ballot-notice-banner.mb-4 {
-        margin-bottom: 0.25rem !important;
-    }
+        html body .mat-main-content,
+        html body .site-main,
+        html body .page-content,
+        html body .sample-ballot-page {
+            background: #fff !important;
+            background-image: none !important;
+            box-shadow: none !important;
+        }
 
-    .ballot-section-bar {
-        padding-top: 0.2rem !important;
-        padding-bottom: 0.2rem !important;
-    }
+        /* header: white instead of teal */
+        html body .sample-ballot-sheet .ballot-sheet-header {
+            background: #fff !important;
+            background-image: none !important;
+            color: #000 !important;
+        }
 
-    .ballot-row,
-    .ballot-row.is-empty {
-        padding-block: 0.12rem !important;
-    }
+        html body .sample-ballot-sheet .ballot-sheet-title,
+        html body .sample-ballot-sheet .ballot-meta,
+        html body .sample-ballot-sheet .ballot-meta *,
+        html body .sample-ballot-sheet .ballot-serial-code {
+            color: #000 !important;
+        }
 
-    .ballot-sheet-footer {
-        margin-top: 0.5rem !important;
-        padding-top: 0.4rem !important;
-        padding-bottom: 0.4rem !important;
-        font-size: 7.5pt;
-    }
+        /* Saved · Draft badge: white with a black outline */
+        html body .sample-ballot-sheet .slate-status-badge {
+            background: #fff !important;
+            color: #000 !important;
+            border: 1px solid #000 !important;
+        }
+
+        /* gray watermark instead of blue */
+        html body .sample-ballot-sheet .ballot-watermark {
+            color: rgb(0 0 0 / 6%) !important;
+        }
+
+        /* no shadows */
+        html body .sample-ballot-sheet,
+        html body .sample-ballot-sheet * {
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
 }
