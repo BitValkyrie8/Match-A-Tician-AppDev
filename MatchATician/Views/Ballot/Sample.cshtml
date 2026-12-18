@@ -776,116 +776,125 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <script>
-        var pendingExportAction = '';
+        (function () {
+            var pendingExportAction = '';
 
-        function getMissingSlots() {
-            var presCount = @Model.PresidentCount;
-            var presMax = @Model.PresidentMax;
-            var vpCount = @Model.VicePresidentCount;
-            var vpMax = @Model.VicePresidentMax;
-            var senCount = @Model.SenatorCount;
-            var senMax = @Model.SenatorMax;
+            function getMissingSlots() {
+                var presCount = @Model.PresidentCount;
+                var presMax = @Model.PresidentMax;
+                var vpCount = @Model.VicePresidentCount;
+                var vpMax = @Model.VicePresidentMax;
+                var senCount = @Model.SenatorCount;
+                var senMax = @Model.SenatorMax;
 
-            var missing = [];
-            if (presCount < presMax) missing.push('President (' + presCount + ' of ' + presMax + ' selected)');
-            if (vpCount < vpMax) missing.push('Vice President (' + vpCount + ' of ' + vpMax + ' selected)');
-            if (senCount < senMax) missing.push('Senators (' + senCount + ' of ' + senMax + ' selected)');
-            return missing;
-        }
+                var missing = [];
+                if (presCount < presMax) missing.push('President (' + presCount + ' of ' + presMax + ' selected)');
+                if (vpCount < vpMax) missing.push('Vice President (' + vpCount + ' of ' + vpMax + ' selected)');
+                if (senCount < senMax) missing.push('Senators (' + senCount + ' of ' + senMax + ' selected)');
+                return missing;
+            }
 
-        function handleBallotExport(mode) {
-            var missing = getMissingSlots();
-            if (missing.length > 0) {
-                pendingExportAction = mode;
-                var list = document.getElementById('missingSlotsList');
-                if (list) {
-                    list.innerHTML = missing.map(function (item) {
-                        return '<li>' + item + '</li>';
-                    }).join('');
+            /** @@param {string} mode */
+            function handleBallotExport(mode) {
+                var missing = getMissingSlots();
+                if (missing.length > 0) {
+                    pendingExportAction = mode;
+                    var list = document.getElementById('missingSlotsList');
+                    if (list) {
+                        list.innerHTML = missing.map(function (item) {
+                            return '<li>' + item + '</li>';
+                        }).join('');
+                    }
+                    var confirmBtn = document.getElementById('confirmExportAnywayBtn');
+                    if (confirmBtn) {
+                        confirmBtn.textContent = mode === 'png' ? 'Export anyway' : 'Print anyway';
+                    }
+                    var modalEl = document.getElementById('incompleteBallotModal');
+                    var bs = /** @@type {any} */ (window).bootstrap;
+                    if (modalEl && bs && bs.Modal) {
+                        bs.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                    return;
                 }
-                var confirmBtn = document.getElementById('confirmExportAnywayBtn');
-                if (confirmBtn) {
-                    confirmBtn.textContent = mode === 'png' ? 'Export anyway' : 'Print anyway';
+                if (mode === 'png') {
+                    exportBallotAsPng();
+                } else {
+                    window.print();
                 }
+            }
+
+            function runPendingExport() {
                 var modalEl = document.getElementById('incompleteBallotModal');
-                var bs = window['bootstrap'];
+                var bs = /** @@type {any} */ (window).bootstrap;
                 if (modalEl && bs && bs.Modal) {
-                    bs.Modal.getOrCreateInstance(modalEl).show();
+                    var instance = bs.Modal.getInstance(modalEl);
+                    if (instance) instance.hide();
                 }
-                return;
+                if (pendingExportAction === 'png') {
+                    exportBallotAsPng();
+                } else if (pendingExportAction === 'print') {
+                    window.print();
+                }
+                pendingExportAction = '';
             }
-            if (mode === 'png') {
-                exportBallotAsPng();
-            } else {
-                window.print();
-            }
-        }
 
-        function runPendingExport() {
-            var modalEl = document.getElementById('incompleteBallotModal');
-            var bs = window['bootstrap'];
-            if (modalEl && bs && bs.Modal) {
-                var instance = bs.Modal.getInstance(modalEl);
-                if (instance) instance.hide();
-            }
-            if (pendingExportAction === 'png') {
-                exportBallotAsPng();
-            } else if (pendingExportAction === 'print') {
-                window.print();
-            }
-            pendingExportAction = '';
-        }
+            async function exportBallotAsPng() {
+                var host = document.getElementById('ballotExportSheet');
+                var h2c = /** @@type {any} */ (window).html2canvas;
+                if (!host || typeof h2c !== 'function') return;
 
-        async function exportBallotAsPng() {
-            var host = document.getElementById('ballotExportSheet');
-            var h2c = window['html2canvas'];
-            if (!host || typeof h2c !== 'function') return;
+                host.classList.add('is-capturing');
+                try {
+                    var canvas = await h2c(host, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#ffffff'
+                    });
+                    var link = document.createElement('a');
+                    link.download = 'Match-A-Tician-Sample-Ballot.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } finally {
+                    host.classList.remove('is-capturing');
+                }
+            }
 
-            host.classList.add('is-capturing');
-            try {
-                var canvas = await h2c(host, {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff'
+                    // Expose for inline onclick attributes
+                    /** @@type {any} */ (window).handleBallotExport = handleBallotExport;
+                    /** @@type {any} */ (window).runPendingExport = runPendingExport;
+
+            document.querySelectorAll('[data-confirm-remove]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    var msg = form.getAttribute('data-confirm-remove');
+                    if (msg && !window.confirm(msg)) event.preventDefault();
                 });
-                var link = document.createElement('a');
-                link.download = 'Match-A-Tician-Sample-Ballot.png';
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            } finally {
-                host.classList.remove('is-capturing');
+            });
+            document.querySelectorAll('[data-confirm-slate]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    var msg = form.getAttribute('data-confirm-slate');
+                    if (msg && !window.confirm(msg)) event.preventDefault();
+                });
+            });
+            document.querySelectorAll('[data-confirm-revoke]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    var msg = form.getAttribute('data-confirm-revoke');
+                    if (msg && !window.confirm(msg)) event.preventDefault();
+                });
+            });
+
+            var copyBtn = document.getElementById('copyShareUrlBtn');
+            var shareInput = document.getElementById('shareUrlInput');
+            if (copyBtn && shareInput && navigator.clipboard) {
+                var btn = copyBtn;
+                var input = shareInput;
+                btn.addEventListener('click', async function () {
+                    var url = input.getAttribute('value') || '';
+                    await navigator.clipboard.writeText(url);
+                    var originalText = btn.textContent;
+                    btn.textContent = 'Copied!';
+                    setTimeout(function () { btn.textContent = originalText; }, 1500);
+                });
             }
-        }
-
-        document.querySelectorAll('[data-confirm-remove]').forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                var msg = form.getAttribute('data-confirm-remove');
-                if (msg && !window.confirm(msg)) event.preventDefault();
-            });
-        });
-        document.querySelectorAll('[data-confirm-slate]').forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                var msg = form.getAttribute('data-confirm-slate');
-                if (msg && !window.confirm(msg)) event.preventDefault();
-            });
-        });
-        document.querySelectorAll('[data-confirm-revoke]').forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                var msg = form.getAttribute('data-confirm-revoke');
-                if (msg && !window.confirm(msg)) event.preventDefault();
-            });
-        });
-
-        var copyBtn = document.getElementById('copyShareUrlBtn');
-        var shareInput = document.getElementById('shareUrlInput');
-        if (copyBtn && shareInput && navigator.clipboard) {
-            copyBtn.addEventListener('click', async function () {
-                var url = shareInput.getAttribute('value') || '';
-                await navigator.clipboard.writeText(url);
-                var originalText = copyBtn.textContent;
-                copyBtn.textContent = 'Copied!';
-                setTimeout(function () { copyBtn.textContent = originalText; }, 1500);
-            });
-        }
+        })();
     </script>
 }
