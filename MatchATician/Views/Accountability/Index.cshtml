@@ -14,26 +14,28 @@
     string avgRatingDisplay = ViewBag.AveragePrivateRating != null
         ? $"{ViewBag.AveragePrivateRating:0.0} / 5"
         : "—";
+
+    var userFeedbackMap = ViewBag.UserFeedback as Dictionary<int, VoterFeedback> ?? new Dictionary<int, VoterFeedback>();
 }
 
 @section Styles {
     <style>
         :root {
-            --mat-teal-dark: #0b4a5e;
-            --mat-teal: #0f5f7a;
-            --mat-teal-light: #177896;
-            --mat-navy: #0b2b3a;
+            --mat-teal-dark: #053e49;
+            --mat-teal: #0b5d6d;
+            --mat-teal-light: #107385;
+            --mat-navy: #042f38;
             --mat-muted: #526a75;
-            --mat-gold: #f4be37;
-            --mat-gold-soft: #fff3cc;
-            --mat-gold-text: #7a5400;
-            --mat-bg-soft: #f2f7f9;
+            --mat-gold: #f6be3d;
+            --mat-gold-soft: #fff3d1;
+            --mat-gold-text: #7a5200;
+            --mat-bg-soft: #f0f6f7;
             --mat-surface: #ffffff;
-            --mat-border: #d7e5ea;
-            --mat-green-bg: #dff5ec;
-            --mat-green-text: #0f6b4b;
-            --mat-cyan-bg: #d9f6fb;
-            --mat-cyan-border: #b3e8f2;
+            --mat-border: #d2e2e5;
+            --mat-green-bg: #dff5e8;
+            --mat-green-text: #116b3b;
+            --mat-cyan-bg: #e1f4f7;
+            --mat-cyan-border: #b5dfe6;
         }
 
         .acc-wrapper {
@@ -69,7 +71,7 @@
             border: 1px solid var(--mat-cyan-border);
             border-radius: 14px;
             padding: 24px;
-            box-shadow: 0 2px 10px rgba(11, 43, 58, 0.05);
+            box-shadow: 0 2px 10px rgba(4, 47, 56, 0.05);
         }
 
             .acc-inactive-card h2 {
@@ -98,17 +100,17 @@
         }
 
             .acc-btn-outline:hover {
-                background: rgba(15, 95, 122, 0.08);
+                background: rgba(11, 93, 109, 0.08);
                 color: var(--mat-navy);
             }
 
         /* Active Hero Banner */
         .acc-hero {
-            background: linear-gradient(135deg, var(--mat-navy) 0%, var(--mat-teal) 55%, var(--mat-teal-light) 100%);
+            background: linear-gradient(135deg, #042f38 0%, #064e5b 55%, #0c6576 100%);
             border-radius: 20px;
             padding: 32px;
             color: #ffffff;
-            box-shadow: 0 12px 28px rgba(11, 43, 58, 0.14);
+            box-shadow: 0 12px 28px rgba(4, 47, 56, 0.18);
             margin-bottom: 24px;
         }
 
@@ -222,9 +224,9 @@
             }
 
             .acc-filter-btn.active {
-                background: var(--mat-teal);
-                border-color: var(--mat-teal);
-                color: #ffffff;
+                background: #f6be3d;
+                border-color: #f6be3d;
+                color: #042f38;
             }
 
         /* Official Cards 2-Column Grid */
@@ -239,7 +241,7 @@
             border: 1px solid var(--mat-border);
             border-radius: 18px;
             padding: 22px;
-            box-shadow: 0 4px 14px rgba(11, 43, 58, 0.05);
+            box-shadow: 0 4px 14px rgba(4, 47, 56, 0.05);
             display: flex;
             flex-direction: column;
             gap: 14px;
@@ -420,9 +422,15 @@
                 gap: 6px;
             }
 
-                .acc-feedback-details summary::-webkit-details-marker {
-                    display: none;
-                }
+        .acc-saved-badge {
+            background: var(--mat-gold-soft);
+            color: var(--mat-gold-text);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-left: 4px;
+        }
 
         .acc-feedback-form {
             margin-top: 12px;
@@ -465,6 +473,22 @@
 }
 
 <div class="acc-wrapper">
+    @if (TempData["FeedbackSuccess"] is string successMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-radius: 12px;">
+            @successMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["FeedbackError"] is string errorMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert" style="border-radius: 12px;">
+            @errorMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     @if (!accountabilityOn)
     {
         <div class="acc-inactive-kicker">POST-ELECTION PROMISE TRACKER</div>
@@ -539,6 +563,10 @@
                     int officialFulfilled = official.FulfilledCount;
                     int percent = officialTotal > 0 ? (int)Math.Round((double)officialFulfilled / officialTotal * 100) : 0;
 
+                    userFeedbackMap.TryGetValue(official.CandidateId, out var savedFeedback);
+                    int selectedRating = savedFeedback?.Rating ?? 5;
+                    string savedNotes = savedFeedback?.Notes ?? string.Empty;
+
                     <article class="acc-official-card" data-official-card>
                         <div class="acc-official-header">
                             <div class="acc-official-left">
@@ -595,24 +623,30 @@
                             }
                         </div>
 
-                        <details class="acc-feedback-details">
-                            <summary>▸ Your private feedback</summary>
+                        <details class="acc-feedback-details" @(savedFeedback != null ? "open" : "")>
+                            <summary>
+                                ▸ Your private feedback
+                                @if (savedFeedback != null)
+                                {
+                                    <span class="acc-saved-badge">Saved: @(savedFeedback.Rating)★</span>
+                                }
+                            </summary>
                             @if (User.Identity?.IsAuthenticated == true)
                             {
                                 <form asp-controller="Accountability" asp-action="SaveFeedback" method="post" class="acc-feedback-form">
+                                    @Html.AntiForgeryToken()
                                     <input type="hidden" name="candidateId" value="@official.CandidateId" />
                                     <div class="d-flex align-items-center gap-2">
                                         <label for="rating-@official.CandidateId" class="small fw-semibold">Rating:</label>
                                         <select id="rating-@official.CandidateId" name="rating" class="form-select form-select-sm" style="width: auto; border-radius: 8px;">
-                                            <option value="5">5 ★</option>
-                                            <option value="4">4 ★</option>
-                                            <option value="3">3 ★</option>
-                                            <option value="2">2 ★</option>
-                                            <option value="1">1 ★</option>
+                                            @for (int r = 5; r >= 1; r--)
+                                            {
+                                                <option value="@r" selected="@(r == selectedRating)">@r ★</option>
+                                            }
                                         </select>
                                     </div>
-                                    <textarea name="notes" rows="2" class="form-control form-control-sm" style="border-radius: 8px;" placeholder="Add private notes on this official's progress..."></textarea>
-                                    <button type="submit" class="acc-feedback-btn">Save Note</button>
+                                    <textarea name="notes" rows="2" class="form-control form-control-sm" style="border-radius: 8px;" placeholder="Add private notes on this official's progress...">@savedNotes</textarea>
+                                    <button type="submit" class="acc-feedback-btn">@(savedFeedback != null ? "Update Note" : "Save Note")</button>
                                 </form>
                             }
                             else

@@ -1,4 +1,5 @@
-﻿using MatchATician.Data;
+﻿using System.Security.Claims;
+using MatchATician.Data;
 using MatchATician.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -47,7 +48,7 @@ namespace MatchATician.Controllers
             var winners = await _db.Candidates
                 .AsNoTracking()
                 .Where(c => !c.IsDeleted && c.IsWinner)
-    .Include(c => c.Promises.Where(p => !p.IsDeleted))
+                .Include(c => c.Promises.Where(p => !p.IsDeleted))
                 .OrderBy(c => c.Position)
                 .ThenBy(c => c.FullName)
                 .ThenBy(c => c.Id)
@@ -60,6 +61,29 @@ namespace MatchATician.Controllers
             viewModel.PendingCount = allPromises.Count(p => p.Status == PromiseStatus.Pending);
             viewModel.InProgressCount = allPromises.Count(p => p.Status == PromiseStatus.InProgress);
             viewModel.FulfilledCount = allPromises.Count(p => p.Status == PromiseStatus.Fulfilled);
+
+            // Load logged-in user's private feedback from SQL Server
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userFeedbackByCandidate = new Dictionary<int, VoterFeedback>();
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var feedbacks = await _db.VoterFeedbacks
+                    .AsNoTracking()
+                    .Where(f => f.UserId == userId)
+                    .ToListAsync();
+
+                userFeedbackByCandidate = feedbacks
+                    .GroupBy(f => f.CandidateId)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreatedAt).First());
+
+                if (userFeedbackByCandidate.Count > 0)
+                {
+                    ViewBag.AveragePrivateRating = userFeedbackByCandidate.Values.Average(f => f.Rating);
+                }
+            }
+
+            ViewBag.UserFeedback = userFeedbackByCandidate;
 
             bool filterByStatus = Enum.TryParse<PromiseStatus>(normalizedStatus, ignoreCase: true, out var targetStatus);
             bool filterByPosition = Enum.TryParse<Position>(normalizedPosition, ignoreCase: true, out var targetPosition);
@@ -82,7 +106,6 @@ namespace MatchATician.Controllers
                     ? orderedPromises.Where(p => p.Status == targetStatus).ToList()
                     : orderedPromises;
 
-                // When filtering by a specific status (e.g., Fulfilled), omit candidates with 0 matching promises
                 if (filterByStatus && visiblePromises.Count == 0)
                 {
                     continue;
@@ -116,6 +139,54 @@ namespace MatchATician.Controllers
 
             viewModel.CandidateGroups = groups;
             return View(viewModel);
+        }
+
+        // POST /Accountability/SaveFeedback
+        [HttpPost("Accountability/SaveFeedback")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveFeedback(int candidateId, int rating, string? notes)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            bool candidateExists = await _db.Candidates.AnyAsync(c => c.Id == candidateId && !c.IsDeleted);
+            if (!candidateExists)
+            {
+                TempData["FeedbackError"] = "Candidate not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            int safeRating = Math.Clamp(rating, 1, 5);
+            string? trimmedNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+
+            var existing = await _db.VoterFeedbacks
+                .FirstOrDefaultAsync(f => f.UserId == userId && f.CandidateId == candidateId);
+
+            if (existing != null)
+            {
+                existing.Rating = safeRating;
+                existing.Notes = trimmedNotes;
+                existing.CreatedAt = DateTime.UtcNow;
+            }
+            else
+            {
+                _db.VoterFeedbacks.Add(new VoterFeedback
+                {
+                    CandidateId = candidateId,
+                    UserId = userId,
+                    Rating = safeRating,
+                    Notes = trimmedNotes,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            await _db.SaveChangesAsync();
+
+            TempData["FeedbackSuccess"] = $"Saved your {safeRating}★ private feedback!";
+            return RedirectToAction(nameof(Index));
         }
 
         private static string NormalizeStatusFilter(string? status)
