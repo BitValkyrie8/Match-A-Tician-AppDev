@@ -1,251 +1,227 @@
 # Match-A-Tician
 
-> **An independent, non-partisan voter-education tool for Philippine national elections.** Compare sourced candidate information, build a sample slate within ballot limits, and follow campaign promises after the election.
+> **An independent, non-partisan voter-education web application for Philippine national elections.**  
+> Compare sourced candidate information, build a rule-compliant 14-seat sample ballot, export a print-ready copy, and track campaign promises after the election.
 
-## Table of contents
+**Course:** COMP 019 — Applications Development and Emerging Technologies  
+**Institution:** Polytechnic University of the Philippines — College of Computer and Information Sciences  
+**Stack:** ASP.NET Core MVC (.NET 10 LTS) · Entity Framework Core 10 · SQL Server LocalDB · ASP.NET Core Identity · Bootstrap 5 · xUnit
 
-- [Project overview and civic mission](#project-overview-and-civic-mission)
-- [Core features and modules](#core-features-and-modules)
-- [Architecture, tech stack, and project structure](#architecture-tech-stack-and-project-structure)
-- [Getting started](#getting-started-local-setup-and-ef-core-migrations)
-- [Roadmap and contribution workflow](#roadmap-contributor-workflow-and-definition-of-done)
+---
 
-## Project overview and civic mission
+## Table of Contents
 
-Voters face candidate platform claims scattered across websites and social media, long candidate lists that are hard to compare, strict ballot slot limits, and little structured follow-through once elected officials take office. Match-A-Tician organizes public, sourced information into a consistent research flow and gives voters practical tools to prepare and later track stated campaign promises.
+- [Project Overview & Civic Mission](#project-overview--civic-mission)
+- [Team & Contributors](#team--contributors)
+- [Core Features & Completed Modules (MA–MG)](#core-features--completed-modules-mamg)
+- [Architecture, Tech Stack & Actual Solution Layout](#architecture-tech-stack--actual-solution-layout)
+- [Core Entities & Database Migrations](#core-entities--database-migrations)
+- [Main Routes & API Endpoints](#main-routes--api-endpoints)
+- [Screenshots](#screenshots)
+- [Getting Started (Local Setup)](#getting-started-local-setup)
+- [Testing & Quality Assurance](#testing--quality-assurance)
+- [Git Workflow & Project Status](#git-workflow--project-status)
 
-The product is non-partisan by design: candidates receive equal layout weight; the application provides zero popularity rankings, zero match percentages, and zero endorsements. Voters make their own judgments using linked sources and verification dates. Public integrity labels describe the state of review in verified sources and are not findings or accusations by the application.
+---
 
-**Independence disclaimer:** Match-A-Tician is an independent voter-education tool and is not affiliated with COMELEC. Its sample ballots are for personal reference only. They are not official ballots, do not constitute voting instructions, and must not be represented as issued or approved by COMELEC.
+## Project Overview & Civic Mission
 
-The application is designed to comply with the Philippine Data Privacy Act of 2012 (RA 10173): collect only data needed for chosen features, explain how it is used, restrict access, and protect it through appropriate safeguards. Guest mode supports browsing and local/sample slate building without an account; signed-in voter mode supports account-linked slate persistence and private notes. Use essential-only cookies for security, authentication/session continuity, and core operation; do not use advertising or behavioral tracking cookies. Publish an appropriate privacy notice and retention/deletion process before collecting personal data in production.
+Voters often face candidate platform claims scattered across websites and social media, long candidate lists that are hard to compare, strict ballot slot limits, and little structured follow-through once elected officials take office. **Match-A-Tician** organizes public, sourced information into a consistent research flow and gives voters practical tools to prepare and later track stated campaign promises.
 
-## Core features and modules
+**Non-Partisan by Design:** Candidates receive equal layout weight with zero popularity rankings, zero match percentages, and zero endorsements. Voters make their own judgments using linked sources and verification dates.
 
-### Candidate discovery and profiles
+> **Independence Disclaimer:** Match-A-Tician is an independent voter-education tool and is **not affiliated with COMELEC**. Its sample ballots are for personal reference only. They are not official ballots, do not constitute voting instructions, and must not be represented as issued or approved by COMELEC.
 
-- Filter national candidates by seat: `President`, `Vice President`, or `Senator`.
-- Filter by advocacy tags such as `Education`, `Economy`, `Healthcare`, `Anti-Corruption`, and `Digital Governance`.
-- Search and sort the catalog using neutral, documented fields. Do not sort by popularity or inferred voter fit.
-- Inspect a profile modal with biography, verified credentials, campaign promises, source links, verification dates, and public integrity docket labels.
-- Supported integrity labels:
-  - `Not yet reviewed`
-  - `No recorded cases in verified sources`
-  - `Dismissed or acquitted in official records`
-- Display the review scope, source, and date beside integrity information; absence of a recorded case is not proof that no case exists.
+**Data Privacy (RA 10173):** The application collects only the data needed for chosen features, supports guest browsing without an account, restricts private notes and ratings to the owning voter, and uses essential-only cookies for authentication and session security.
 
-### Swipe deck
+---
 
-- Use touch or mouse Pointer Events to swipe right (`Match`) or left (`Pass`).
-- Keyboard shortcuts: `←` Pass, `→` Match, `Z` Undo, `I` Info.
-- Provide visible button controls for all deck actions so use does not depend on swiping or a keyboard.
-- Review passed candidates and restore a candidate to the undecided deck.
-- Skip cards that already have a decision; undo the most recent supported decision without losing other slate data.
+## Team & Contributors
 
-### 14-seat ballot builder and rules
+| Team Member | GitHub Handle | Primary Role | Key Contributions |
+| :--- | :--- | :--- | :--- |
+| **[Student Name 1]** | `@mkyleashley` | Backend Developer / Database Lead | Domain entities, `ApplicationDbContext`, migrations, `SeedData`, accountability backend, bulk import & `AuditLog`, account deletion |
+| **[Student Name 2]** | `@BitValkyrie8` | Scrum Master / Backend Developer | Solution & CI setup, `BallotRulesService` + xUnit tests, `/api/deck` & `/api/ballot` endpoints, shareable ballot tokens, repo management |
+| **[Student Name 3]** | `@hannahmaeva` | Frontend Developer / QA Tester | Identity & responsive Bootstrap 5 layout, candidate directory, `_CandidateCard` & `_ProfileModal`, ballot review, Admin forms, QA |
+| **[Student Name 4]** | `@ihhyaKin` | Frontend Developer / Documentation | Pointer Events swipe deck (`deck.js`), live slot counters & 409 replace modal, `/Ballot/Sample` & `print.css`, final documentation |
 
-The national slate has 14 total positions: exactly one `President`, exactly one `Vice President`, and up to 12 `Senators`. Enforce these limits on the server in `BallotRulesService`, with client feedback for a responsive experience.
+---
 
-- Show real-time slot counters for the two single seats and the 12 Senate seats.
-- When a single-seat slot is occupied, or all 12 Senate slots are full, prompt for atomic replacement: the new selection replaces the existing pick only after the voter confirms. Never leave a partially replaced slate if an operation fails.
-- Provide slate review before finalizing or exporting.
-- Mark a slate `Draft` while one or more positions remain unfilled; mark it `Complete` when both single seats and all 12 Senate slots are filled. Completion means the sample slate is full, not that it is an official ballot or a recommendation.
+## Core Features & Completed Modules (MA–MG)
 
-### Sample ballot export and sharing
+All **7 modules (`MA`–`MG`)** and **20 pull requests (`#47`–`#66`)** are implemented and marked **Done** on the project board:
 
-- Render a print-ready sample ballot with `@media print`, fitting a single A4 or Letter page when content permits. Include shaded selection ovals, a prominent `SAMPLE` watermark, and reference numbering.
-- Support browser print / Save as PDF and PNG export, plus a clipboard text summary.
-- Clearly repeat the personal-reference and non-COMELEC disclaimer on exported formats.
-- **Phase 2 / opt-in:** share a slate through a read-only link such as `/s/{shareToken}`. Sharing must be explicitly enabled by the voter, use an unguessable token, and reveal no private account details, notes, or ratings.
+* **MA · Accounts, Foundation & Profile:** ASP.NET Core Identity with `Voter` and `Admin` roles, registration (with Terms & Privacy consent), login/admin login, `AccessDenied` (`403`) handling, mobile-first (`360px+`) Bootstrap 5 layout, and account/slate deletion.
+* **MB · Candidate Discovery & Profile Modal:** Position tabs (`President`, `Vice President`, `Senator`), multi-select advocacy tag filtering, neutral search/sorting, and `_ProfileModal` showing biography, verified credentials, campaign promises, source links, and verification dates.
+* **MC · Swipe Deck:** Pointer Events touch/mouse swiping plus accessible Match/Pass buttons and keyboard shortcuts (`←` Pass, `→` Match, `Z` Undo, `I` Info). Live persistence via `DeckApiController`, undo history, and passed-candidate review/re-match.
+* **MD · Ballot Builder & Rules (1 / 1 / 12):** Server-side enforcement in `BallotRulesService` for exactly **1 President**, **1 Vice President**, and up to **12 Senators**, real-time slot counters, atomic replacement modal on `409 Conflict`, and `SlateStatus` (`Draft` / `Complete`).
+* **ME · Sample Ballot & Sharing:** Print-ready sample ballot (`/Ballot/Sample`) formatted with `print.css` (`@media print`) featuring shaded ovals, a `SAMPLE` watermark, and one-page A4/Letter PDF export, plus opt-in read-only shareable links (`/s/{shareToken}`) with revocation.
+* **MF · Post-Election Accountability:** Admin winner toggle (`IsWinner`), accountability mode activation, promise status tracking (`Pending`, `In Progress`, `Fulfilled`) with evidence links, and `/Accountability` dashboard with status filters.
+* **MG · Administration & Seeding:** Idempotent `IdentitySeeder` and `SeedData` for starter roles and clearly labeled sample candidates, Admin candidate CRUD with soft delete, CSV/JSON bulk candidate import, and `AuditLog`.
 
-### Post-election accountability and admin portal
+---
 
-- Use ASP.NET Core Identity roles `Voter` and `Admin`; protect restricted routes with authorization policies and return `403 Forbidden` for authenticated users lacking required access.
-- Admins can toggle winners and activate accountability mode after the election.
-- Track promises with `Pending`, `In Progress`, and `Fulfilled` states, evidence links, status dates, and change history. Validate links and dates server-side.
-- Signed-in voters may save private ratings and notes. Keep them private to the author and exclude them from public share links and admin views unless a separately documented need and authorization exists.
-- Provide admin catalog CRUD and repeatable initial data seeding, inquiry/correction handling, and an append-oriented `AuditLog` for material administrative changes.
+## Architecture, Tech Stack & Actual Solution Layout
 
-## Architecture, tech stack, and project structure
-
-### Stack and application layers
-
-| Area | Intended implementation |
-| --- | --- |
-| Runtime and web | ASP.NET Core MVC on `.NET 10 LTS`, server-rendered Razor views with progressive client-side interactions |
-| Business logic | Service layer: `BallotRulesService`, `MatchService`, `AccountabilityService` |
-| Persistence | Entity Framework Core 10; SQL Server for deployment and SQL Server LocalDB for Windows development |
-| Authentication | ASP.NET Core Identity with `Voter` and `Admin` roles and route/policy authorization |
-| UI | Razor views and partials including `_CandidateCard` and `_ProfileModal`; responsive, mobile-first CSS and JavaScript |
-| Tests | `MatchATician.Tests`, using xUnit for unit and service-level rule tests |
-
-### Suggested solution layout
+| Area | Implementation |
+| :--- | :--- |
+| **Runtime & Web** | ASP.NET Core MVC on `.NET 10 LTS` with Razor views and modular CSS/JS |
+| **Business Logic** | `Services/BallotRulesService.cs` enforcing `1/1/12` ballot limits server-side |
+| **Persistence** | Entity Framework Core 10 (Code-First) + SQL Server LocalDB (`MatchATicianDb`) |
+| **Authentication** | ASP.NET Core Identity with `Voter` and `Admin` roles and `[ValidateAntiForgeryToken]` |
+| **UI & Styling** | Bootstrap 5, responsive mobile-first CSS (`site.css`, `deck.css`, `print.css`, etc.), modular JS |
+| **Tests** | `MatchATician.Tests` using xUnit (`BallotRulesServiceTests.cs`) |
 
 ```text
 MatchATician/
+├── Areas/Identity/Pages/
 ├── Controllers/
-│   ├── CandidatesController.cs
-│   ├── BallotController.cs
 │   ├── AccountabilityController.cs
-│   └── Admin/                  # Restricted admin endpoints
-├── Models/
-│   ├── ApplicationUser.cs
-│   ├── Position.cs
-│   ├── Candidate.cs
-│   ├── Platform.cs
-│   ├── CandidatePlatform.cs
-│   ├── Credential.cs
-│   ├── Promise.cs
-│   ├── Slate.cs
-│   ├── SlatePick.cs
-│   ├── SatisfactionNote.cs
-│   └── AuditLog.cs
+│   ├── AccountController.cs
+│   ├── AdminController.cs
+│   ├── BallotController.cs
+│   ├── CandidatesController.cs
+│   ├── DeckApiController.cs
+│   ├── DeckController.cs
+│   └── HomeController.cs
 ├── Data/
-│   ├── ApplicationDbContext.cs
 │   ├── Migrations/
+│   │   ├── 00000000000000_CreateIdentitySchema.cs
+│   │   ├── 20261121082414_InitialCreate.cs
+│   │   ├── 20261204105740_AddDomainEntities.cs
+│   │   ├── 20261205131700_AddSystemSettings.cs
+│   │   ├── 20261205133501_AddPromiseEvidenceUrl.cs
+│   │   ├── 20261213100000_AddCandidateCredentialsAndPromiseMet.cs
+│   │   ├── 20261213110000_AddSlateStatus.cs
+│   │   ├── 20261213141113_AddAuditLog.cs
+│   │   ├── 20261213150015_AddSlateShareToken.cs
+│   │   └── ApplicationDbContextModelSnapshot.cs
+│   ├── ApplicationDbContext.cs
+│   ├── IdentitySeeder.cs
 │   └── SeedData.cs
+├── Models/
+│   ├── AuditLog.cs, Candidate.cs, CandidatePlatform.cs, Credential.cs
+│   ├── Platform.cs, Position.cs, Promise.cs, PromiseStatus.cs
+│   ├── Slate.cs, SlatePick.cs, SlateStatus.cs, SystemSetting.cs, VoterFeedback.cs
+│   └── ViewModels & DTOs: AccountabilityViewModel.cs, AuthViewModels.cs,
+│       ContactRequestViewModel.cs, DeckApiDtos.cs, ErrorViewModel.cs,
+│       HomeDashboardViewModel.cs, SampleBallotViewModel.cs
 ├── Services/
-│   ├── BallotRulesService.cs
-│   ├── MatchService.cs
-│   └── AccountabilityService.cs
+│   └── BallotRulesService.cs
 ├── Views/
-│   ├── Candidates/
-│   ├── Ballot/
-│   ├── Accountability/
-│   ├── Admin/
-│   └── Shared/
-│       ├── _CandidateCard.cshtml
-│       └── _ProfileModal.cshtml
+│   ├── Account/          # AccessDenied, AdminLogin, Login, Profile, Register
+│   ├── Accountability/   # Index
+│   ├── Admin/            # CreateCandidate, EditCandidate, Index
+│   ├── Ballot/           # Sample, Shared
+│   ├── Candidates/       # Directory
+│   ├── Deck/             # Index
+│   ├── Home/             # Contact, Cookies, Index, Methodology, Privacy, Terms
+│   └── Shared/           # _CandidateCard, _CandidateDirectory, _Layout, _LoginPartial,
+│                         # _ProfileModal, _ValidationScriptsPartial, Error
 ├── wwwroot/
-│   ├── css/
-│   │   ├── site.css
-│   │   ├── deck.css
-│   │   └── print.css
-│   └── js/
-│       ├── deck.js
-│       ├── api.js
-│       ├── ballot.js
-│       └── modal.js
-└── MatchATician.Tests/
-    ├── BallotRulesServiceTests.cs
-    ├── MatchServiceTests.cs
-    └── AccountabilityServiceTests.cs
+│   ├── css/              # candidate-directory, deck, home-dashboard, mat-parity, print, site
+│   ├── data/             # deck.mock.json
+│   ├── js/               # api.js, candidate-directory.js, deck.js, site.js
+│   └── lib/              # bootstrap, jquery, jquery-validation
+├── appsettings.json
+└── Program.cs
+
+MatchATician.Tests/
+└── BallotRulesServiceTests.cs
 ```
 
-This is a proposed logical layout; adapt filenames or split projects as the solution evolves. Keep HTTP concerns in controllers, validation and rules in services, persistence in `Data`, and presentation in views/partials. The requested asset names (`site.css`, `deck.css`, `print.css`, `deck.js`, `api.js`, `ballot.js`, `modal.js`) are shown under `wwwroot` by asset type.
+---
 
-### Core entities
+## Core Entities & Database Migrations
 
 | Entity | Purpose |
-| --- | --- |
-| `ApplicationUser` | Identity account, voter preferences, and ownership boundaries for private data |
-| `Position` | National seat type and its allowed slate capacity |
-| `Candidate` | Candidate identity, biography, party/affiliation where sourced, position, and winner state |
-| `Platform` | Reusable advocacy topic/tag catalog |
-| `CandidatePlatform` | Candidate-to-platform association, optionally with sourced detail |
-| `Credential` | Candidate qualification or public credential with source and verification date |
-| `Promise` | Sourced campaign commitment, accountability status, evidence, and status history |
-| `Slate` | Voter's sample ballot composition, owner/guest key, lifecycle status, and optional share token metadata |
-| `SlatePick` | A candidate selection for a position within a slate, with stable ordering/reference number |
-| `SatisfactionNote` | Private voter rating or note associated with a candidate or promise |
-| `AuditLog` | Actor, timestamp, action, and relevant before/after references for admin operations |
+| :--- | :--- |
+| `Position` | National seat type (`President`, `Vice President`, `Senator`) and `MaxSlots` rule |
+| `Candidate` | Candidate profile, party affiliation, biography, photo, `IsWinner`, and soft-delete state |
+| `Platform` & `CandidatePlatform` | Reusable advocacy tags and many-to-many candidate associations |
+| `Credential` | Candidate qualification or public record with source link and verification date |
+| `Promise` & `PromiseStatus` | Campaign commitment with status (`Pending`, `In Progress`, `Fulfilled`) and evidence URL |
+| `Slate`, `SlatePick` & `SlateStatus` | Voter's sample ballot, picks, `Draft`/`Complete` status, and optional `ShareToken` |
+| `VoterFeedback` | Private voter satisfaction rating and note per candidate |
+| `AuditLog` | Administrative action history for accountability and bulk imports |
+| `SystemSetting` | Application-wide configuration toggles (e.g., Accountability Mode) |
 
-### Main routes and API endpoints
+---
 
-| Route | Intended purpose and access |
-| --- | --- |
-| `/Candidates` | Public candidate discovery and filters |
-| `/Candidates/Profile/{id}` | Public candidate profile details for modal or full-page use |
-| `/api/deck/decision` | Record a `Match` or `Pass` decision for the current voter/session |
-| `/api/deck/undo` | Undo the latest eligible deck decision |
-| `/Ballot` | View and edit the current sample slate |
-| `/Ballot/Sample` | Print/export view with sample-only disclaimer |
-| `/s/{shareToken}` | Read-only slate view; Phase 2 and opt-in |
-| `/Accountability` | Signed-in voter accountability view when activated/available |
-| `/api/accountability/note` | Create/update the authenticated voter's private note or rating |
-| `/Admin/*` | Admin-only catalog, inquiry, winner, accountability, and audit operations; enforce role policy and `403` access protection |
+## Main Routes & API Endpoints
 
-Use antiforgery protection for cookie-authenticated state-changing MVC/API requests, validate all inputs on the server, and avoid exposing internal entities directly as API contracts.
+| Route | Purpose & Access |
+| :--- | :--- |
+| `/` (`Home/Index`) | Landing page & dashboard; plus `Methodology`, `Privacy`, `Terms`, `Cookies`, `Contact` |
+| `/Candidates` | Public candidate directory with position tabs, search, and advocacy tag filters |
+| `/Deck` | Swipe deck interface (guest browsing supported; signed-in voters persist picks) |
+| `/api/deck/decision` | `POST` — Record a `Match` or `Pass` decision (returns `409 Conflict` when slot is full) |
+| `/Ballot/Sample` | Print-ready sample ballot with `SAMPLE` watermark and PDF export |
+| `/Ballot/Shared` & `/s/{shareToken}` | Shared read-only ballot view (opt-in, revocable) |
+| `/Accountability` | Post-election accountability dashboard with promise status filters |
+| `/Admin` | Admin-only candidate CRUD, bulk import, and audit log (`403 Forbidden` for non-admins) |
 
-## Getting started: local setup and EF Core migrations
+---
+
+## Screenshots
+
+> *Add 3–4 screenshots from your running app into `docs/screenshots/` and link them below before your final submission:*
+> - `docs/screenshots/home-dashboard.png` — Home Dashboard & Navigation
+> - `docs/screenshots/swipe-deck.png` — Swipe Deck & Profile Modal
+> - `docs/screenshots/sample-ballot.png` — Printable Sample Ballot (`print.css`)
+> - `docs/screenshots/accountability.png` — Accountability Dashboard / Admin CRUD
+
+---
+
+## Getting Started (Local Setup)
 
 ### Prerequisites
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (`dotnet --info`)
+- SQL Server Express LocalDB (Windows) or SQL Server (`sqllocaldb info`)
+- EF Core CLI tool if running commands from terminal:
+  ```bash
+  dotnet tool install --global dotnet-ef --version 10.*
+  ```
 
-- Install the `.NET 10 SDK` and verify with `dotnet --info`.
-- On Windows, install SQL Server Express LocalDB and verify it is available with `sqllocaldb info`.
-- Install the EF Core CLI tool if needed: `dotnet tool install --global dotnet-ef --version 10.*` (or update an existing tool with `dotnet tool update --global dotnet-ef --version 10.*`).
-- Clone the repository and run commands from the solution directory containing the web project and test project.
-
-### Configure a local connection string
-
-Set `ConnectionStrings:DefaultConnection` in `appsettings.Development.json` (kept out of source control) or use .NET User Secrets. Never commit secrets, credentials, personal data, or local `.mdf` database files.
-
-Example development configuration:
+### Configure Connection String
+Set `ConnectionStrings:DefaultConnection` in `appsettings.Development.json` (excluded from Git) or using .NET User Secrets. Never commit secrets, credentials, or local `.mdf` files.
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=MatchATicianDev;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=MatchATicianDb;Trusted_Connection=True;MultipleActiveResultSets=true"
   }
 }
 ```
 
-Or initialize User Secrets and set the connection string without placing it in a tracked file:
+### Restore, Apply Existing Migrations & Run
+Migrations are **already included** in `MatchATician/Data/Migrations/`. You only need to apply them to create/update your local database:
 
-```powershell
-dotnet user-secrets init --project .\MatchATician
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=MatchATicianDev;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True" --project .\MatchATician
-```
-
-Use environment-specific secrets or a managed secret store outside local development. Check `git status` and `.gitignore` before committing configuration changes.
-
-### Apply migrations, seed, and run
-
-```powershell
-# Restore dependencies
+```bash
+# Restore NuGet packages
 dotnet restore
 
-# Create the first migration if the repository does not already include one
-dotnet ef migrations add InitialCreate --project .\MatchATician --startup-project .\MatchATician
+# Apply existing EF Core migrations to your local SQL Server LocalDB
+dotnet ef database update --project ./MatchATician --startup-project ./MatchATician
 
-# Apply migrations to the configured development database
-dotnet ef database update --project .\MatchATician --startup-project .\MatchATician
-
-# Seed repeatable starter data (prefer an idempotent startup seeder or documented command)
-dotnet run --project .\MatchATician
-
-# In another terminal, run the test suite
-dotnet test .\MatchATician.Tests\MatchATician.Tests.csproj
+# Run the web application (IdentitySeeder & SeedData run automatically on startup)
+dotnet run --project ./MatchATician
 ```
 
-If migrations already exist, skip `migrations add` and apply them with `database update`. Seeding should be deterministic and safe to run more than once. Do not treat placeholder or seed candidate data as official; label it clearly in the UI and remove or replace it when authoritative election data becomes available.
+---
 
-## Roadmap, contributor workflow, and definition of done
+## Testing & Quality Assurance
 
-### MVP and Phase 2
+Run the unit test suite (`MatchATician.Tests/BallotRulesServiceTests.cs`) from the solution root or via Visual Studio Test Explorer:
 
-| MVP | Phase 2 / later |
-| --- | --- |
-| Candidate catalog and sourced profiles; filters and search; swipe deck and undo; 14-seat ballot rules; draft/complete slate review; sample print/PDF and PNG export; identity roles; admin catalog and audit workflows; post-election promise tracking foundations | Opt-in read-only share links; richer source/import workflows; expanded accessibility and localization work; additional analytics that preserve non-partisan presentation and voter privacy |
+```bash
+dotnet test ./MatchATician.Tests/MatchATician.Tests.csproj
+```
 
-Before official COMELEC candidate lists are published for the relevant election, use clearly labeled placeholder/seed candidates only for development and demonstrations. Do not imply that seed records are official, final, endorsed, or verified candidate filings. Provide source provenance and a visible “last verified” date for real records.
+---
 
-The 2028 national election is the planning horizon: build the pre-election discovery and ballot workflow first; prepare winner confirmation and accountability-mode operations around the election; then track promises during the post-election term. Do not activate public accountability conclusions until winners, source records, and status-update procedures have been reviewed and documented.
+## Git Workflow & Project Status
 
-### Git and pull request conventions
-
-- Protect `main`; merge through reviewed pull requests with required checks configured by the repository.
-- Branch names: `feature/<area>-<short-name>` for new work and `fix/<name>` for corrections. Examples: `feature/ballot-slot-rules`, `fix/deck-undo-state`.
-- Write imperative commits that reference the relevant requirement ID (FR ID), for example: `Enforce Senate ballot capacity (FR-12)`.
-- Keep PRs focused. Describe the FR IDs addressed, user-visible behavior, data/privacy implications, and how the change was verified. Update docs and migrations when behavior or schema changes.
-
-### Definition of Done
-
-A feature or fix is done when all applicable criteria are met:
-
-1. Its FR acceptance criteria are satisfied and the user-visible behavior is documented where needed.
-2. The experience works from a `360px` viewport upward and interactive touch targets are at least `44px` where practical/required by the design criteria.
-3. Critical rules, including seat limits, role checks, privacy boundaries, and state transitions, are enforced server-side; client validation is supplemental.
-4. Relevant xUnit unit tests cover business rules and edge cases, including capacity/replacement and unauthorized access behavior where applicable.
-5. No secrets or local database files are committed; migrations and seed behavior are reviewed for safe repeatability.
-6. The pull request receives review and required CI checks pass before merge to protected `main`.
+- **Repository:** `BitValkyrie8/Match-A-Tician-AppDev`
+- **Branching:** `main` (stable), `develop` (integration), and short-lived feature/fix branches merged via reviewed Pull Requests (`#47`–`#66`). Merged head branches were deleted after merge to keep the branch list clean while preserving full commit history and reviews in **Closed Pull Requests** and **Insights → Network**.
+- **Project Board Status:** **Match-A-Tician — Build (MA–MG)** — **100% Done** (`MA` 6/6, `MB` 5/5, `MC` 5/5, `MD` 5/5, `ME` 4/4, `MF` 3/3, `MG` 3/3).

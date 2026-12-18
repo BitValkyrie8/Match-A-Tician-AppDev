@@ -3,12 +3,52 @@
     ViewData["Title"] = "Create account";
 }
 
+<style>
+    .register-card {
+        border-radius: 24px;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    .register-eyebrow {
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #0b6e78;
+        margin-bottom: 4px;
+    }
+
+    .password-rules {
+        font-size: 0.85rem;
+        color: #475569;
+    }
+
+        .password-rules li {
+            margin-bottom: 2px;
+        }
+
+            .password-rules li::before {
+                content: "• ";
+            }
+
+            .password-rules li.is-met {
+                color: #0b6e78;
+                font-weight: 600;
+            }
+
+                .password-rules li.is-met::before {
+                    content: "✓ ";
+                }
+</style>
+
 <div class="row justify-content-center py-4">
     <div class="col-12 col-md-8 col-lg-5">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h2 class="h4 mb-1">Create your voter account</h2>
-                <p class="text-muted small mb-3">
+        <div class="card register-card bg-white">
+            <div class="card-body p-4 p-md-5">
+                <p class="register-eyebrow">New voter account</p>
+                <h2 class="h4 fw-bold mb-1">Create your voter account</h2>
+                <p class="text-muted small mb-4">
                     Save your platform priorities and build your candidate ballot.
                 </p>
 
@@ -18,36 +58,56 @@
                     <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
 
                     <div class="mb-3">
-                        <label asp-for="DisplayName" class="form-label"></label>
-                        <input asp-for="DisplayName" class="form-control" autocomplete="name" />
+                        <label asp-for="DisplayName" class="form-label fw-semibold"></label>
+                        <input asp-for="DisplayName" class="form-control" autocomplete="name" placeholder="Juan Dela Cruz" />
                         <span asp-validation-for="DisplayName" class="text-danger small"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="UserName" class="form-label"></label>
-                        <input asp-for="UserName" class="form-control" autocomplete="username" />
+                        <label asp-for="UserName" class="form-label fw-semibold"></label>
+                        <input asp-for="UserName" class="form-control" autocomplete="username" placeholder="juandelacruz" />
                         <span asp-validation-for="UserName" class="text-danger small"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" placeholder="you@example.com" />
                         <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="Password"
+                                   type="password"
+                                   class="form-control"
+                                   id="registerPasswordInput"
+                                   autocomplete="new-password" />
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="toggleRegisterPasswordBtn"
+                                    aria-pressed="false">
+                                Show
+                            </button>
+                        </div>
                         <span asp-validation-for="Password" class="text-danger small"></span>
+
+                        <ul class="password-rules list-unstyled mt-2 mb-0" id="passwordRulesList">
+                            <li data-rule="length">At least 8 characters</li>
+                            <li data-rule="upper">At least 1 uppercase letter</li>
+                            <li data-rule="lower">At least 1 lowercase letter</li>
+                            <li data-rule="number">At least 1 number</li>
+                            <li data-rule="symbol">At least 1 symbol</li>
+                        </ul>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
                         <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
                         <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
                     </div>
 
-                    <div class="form-check mb-3">
+                    <div class="form-check mb-4">
                         <input asp-for="AcceptTerms" class="form-check-input" />
                         <label asp-for="AcceptTerms" class="form-check-label small">
                             I agree to the
@@ -58,7 +118,7 @@
                         <span asp-validation-for="AcceptTerms" class="text-danger small d-block"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-success w-100">Create Account</button>
+                    <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-semibold">Create Account</button>
                 </form>
 
                 <p class="mt-3 mb-0 text-center small">
@@ -71,4 +131,42 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var input = document.getElementById('registerPasswordInput');
+            var toggleBtn = document.getElementById('toggleRegisterPasswordBtn');
+            var rulesList = document.getElementById('passwordRulesList');
+            if (!input || !rulesList) return;
+
+            var checks = {
+                length: function (v) { return v.length >= 8; },
+                upper: function (v) { return /[A-Z]/.test(v); },
+                lower: function (v) { return /[a-z]/.test(v); },
+                number: function (v) { return /\d/.test(v); },
+                symbol: function (v) { return /[^A-Za-z0-9]/.test(v); }
+            };
+
+            function updateRules() {
+                var val = input.value || '';
+                rulesList.querySelectorAll('[data-rule]').forEach(function (item) {
+                    var key = item.getAttribute('data-rule') || '';
+                    var fn = checks[key];
+                    var met = typeof fn === 'function' && fn(val);
+                    item.classList.toggle('is-met', met);
+                });
+            }
+
+            input.addEventListener('input', updateRules);
+            updateRules();
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    var show = input.type === 'password';
+                    input.type = show ? 'text' : 'password';
+                    toggleBtn.textContent = show ? 'Hide' : 'Show';
+                    toggleBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                });
+            }
+        })();
+    </script>
 }

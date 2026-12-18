@@ -2,7 +2,495 @@
 @{
     ViewData["Title"] = "Sample Ballot";
     var ballotCode = $"MAT-{Model.GeneratedAt:yyyy-MMdd}";
+
+    string FormatIntegrity(object? status)
+    {
+        var raw = status?.ToString() ?? string.Empty;
+        return raw switch
+        {
+            "ReviewedNoCaseFound" => "No cases found",
+            "NotYetReviewed" => "Not yet reviewed",
+            "DismissedOrAcquitted" => "Dismissed / acquitted",
+            _ => raw
+        };
+    }
 }
+
+<style>
+    .sample-ballot-sheet {
+        position: relative;
+        overflow: hidden;
+        background: #ffffff;
+    }
+
+    .ballot-watermark {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        user-select: none;
+        z-index: 1;
+        font-size: clamp(3.5rem, 10vw, 6.5rem);
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        color: rgba(15, 118, 110, 0.14);
+        transform: rotate(-28deg);
+        white-space: nowrap;
+    }
+
+    .ballot-sheet-header,
+    .ballot-sheet-body,
+    .ballot-sheet-footer {
+        position: relative;
+        z-index: 2;
+    }
+
+    .ballot-row {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+        .ballot-row:last-child {
+            border-bottom: none;
+        }
+
+    .ballot-row-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .ballot-candidate-info {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .ballot-candidate-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ballot-party-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #334155;
+        white-space: nowrap;
+    }
+
+    .ballot-platforms-line {
+        font-size: 0.78rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ballot-integrity-note {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #0f766e;
+        white-space: nowrap;
+        flex: 0 0 130px;
+        text-align: right;
+    }
+
+    .ballot-pick-actions {
+        flex: 0 0 auto;
+        margin: 0;
+    }
+
+    /* Export/print sheet */
+    .export-sheet-host {
+        position: fixed;
+        left: -99999px;
+        top: 0;
+        width: 794px;
+        background: #ffffff;
+        z-index: -1;
+    }
+
+        .export-sheet-host.is-capturing {
+            position: static;
+            left: auto;
+            z-index: 9999;
+            width: 794px;
+        }
+
+    .mat-ref-sheet {
+        position: relative;
+        overflow: hidden;
+        background: #ffffff;
+        color: #1e293b;
+        padding: 28px 32px 26px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .mat-ref-watermark {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        user-select: none;
+        z-index: 4;
+        font-size: 116px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        color: rgba(15, 118, 110, 0.16);
+        transform: rotate(-26deg);
+    }
+
+    .mat-ref-inner {
+        position: relative;
+        z-index: 2;
+    }
+
+    .mat-ref-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #e2e8f0;
+        margin-bottom: 20px;
+    }
+
+    .mat-ref-header--teal {
+        background: #0b5d6b;
+        color: #ffffff;
+        border-radius: 16px;
+        padding: 20px 24px;
+        border-bottom: none;
+        align-items: center;
+    }
+
+    .mat-ref-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.9);
+        margin-bottom: 4px;
+    }
+
+    .mat-ref-title {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        color: #111827;
+        margin: 0 0 6px;
+    }
+
+    .mat-ref-header--teal .mat-ref-title {
+        color: #ffffff;
+        margin-bottom: 4px;
+    }
+
+    .mat-ref-meta {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.92);
+        margin: 0 0 10px;
+    }
+
+    .mat-ref-status {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 3px 11px;
+    }
+
+    .mat-ref-header--teal .mat-ref-status {
+        background: #e6f4f1;
+        color: #0b5d6b;
+        border-color: transparent;
+    }
+
+    .mat-ref-serial {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .mat-ref-barcode--light {
+        width: 170px;
+        height: 36px;
+        margin: 0 0 6px auto;
+        background: repeating-linear-gradient( 90deg, rgba(255, 255, 255, 0.92) 0px, rgba(255, 255, 255, 0.92) 2px, transparent 2px, transparent 4px, rgba(255, 255, 255, 0.92) 4px, rgba(255, 255, 255, 0.92) 6px, transparent 6px, transparent 9px, rgba(255, 255, 255, 0.92) 9px, rgba(255, 255, 255, 0.92) 12px, transparent 12px, transparent 14px );
+    }
+
+    .mat-ref-header--teal .mat-ref-serial-code {
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+    }
+
+    .mat-ref-section {
+        margin-bottom: 18px;
+    }
+
+    .mat-ref-section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .mat-ref-section-title {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #111827;
+        margin: 0;
+    }
+
+    .mat-ref-count-pill {
+        font-size: 12px;
+        font-weight: 700;
+        color: #334155;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 3px 10px;
+    }
+
+    .mat-ref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 11px 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.94);
+        margin-bottom: 7px;
+    }
+
+    .mat-ref-row-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .mat-ref-oval {
+        width: 22px;
+        height: 11px;
+        border-radius: 999px;
+        border: 1.5px solid #0d7484;
+        background: #ffffff;
+        flex-shrink: 0;
+    }
+
+        .mat-ref-oval.is-filled {
+            background: #0d7484;
+            border-color: #0d7484;
+        }
+
+    .mat-ref-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.25;
+    }
+
+    .mat-ref-party {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.25;
+        margin-top: 2px;
+    }
+
+    .mat-ref-empty {
+        font-size: 13.5px;
+        color: #475569;
+    }
+
+    .mat-ref-remove {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #991b1b;
+        white-space: nowrap;
+    }
+
+    @@media (max-width: 640px) {
+        .ballot-row {
+            flex-wrap: wrap;
+        }
+
+        .ballot-integrity-note {
+            flex: 0 0 auto;
+            text-align: left;
+        }
+
+        .ballot-platforms-line {
+            white-space: normal;
+        }
+    }
+
+    @@media print {
+        @@page {
+            margin: 4mm;
+            size: portrait;
+        }
+
+        html, body {
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
+
+            body * {
+                visibility: hidden !important;
+            }
+
+        #ballotExportSheet,
+        #ballotExportSheet * {
+            visibility: visible !important;
+        }
+
+        #ballotExportSheet {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            z-index: 99999 !important;
+            transform: none !important;
+        }
+
+        .mat-ref-sheet {
+            padding: 14px 18px 12px !important;
+            min-height: 97vh !important;
+            box-sizing: border-box !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            zoom: 1 !important;
+        }
+
+        .mat-ref-header--teal {
+            padding: 14px 18px !important;
+            margin-bottom: 12px !important;
+        }
+
+        .mat-ref-section {
+            margin-bottom: 10px !important;
+        }
+
+        .mat-ref-row {
+            padding: 6px 14px !important;
+            margin-bottom: 4px !important;
+            min-height: 34px !important;
+            border-radius: 10px !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+
+        .mat-ref-header--teal,
+        .mat-ref-barcode--light,
+        .mat-ref-oval.is-filled,
+        .mat-ref-watermark {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .ballot-review-actions.card {
+            border-radius: 26px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: #ffffff !important;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08) !important;
+            padding: 26px 24px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+        }
+
+        .ballot-review-actions .eyebrow {
+            font-size: 0.72rem !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.09em !important;
+            text-transform: uppercase !important;
+            color: #d97706 !important;
+            margin-bottom: 6px !important;
+        }
+
+        .ballot-review-actions #ballot-actions-title {
+            font-size: 1.55rem !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.025em !important;
+            line-height: 1.15 !important;
+            color: #0f172a !important;
+            margin-bottom: 10px !important;
+        }
+
+        .ballot-review-actions > p.text-muted {
+            font-size: 0.96rem !important;
+            font-weight: 400 !important;
+            line-height: 1.45 !important;
+            color: #475569 !important;
+            margin-bottom: 18px !important;
+        }
+
+        .ballot-review-actions .btn {
+            border-radius: 999px !important;
+            padding: 11px 18px !important;
+            font-size: 0.95rem !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.01em !important;
+            line-height: 1.25 !important;
+        }
+
+        .ballot-review-actions .btn-primary {
+            background-color: #0b6e78 !important;
+            border-color: #0b6e78 !important;
+            color: #ffffff !important;
+        }
+
+        .ballot-review-actions .btn-outline-secondary,
+        .ballot-review-actions .btn-outline-dark,
+        .ballot-review-actions .btn-outline-primary {
+            background-color: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            color: #1e293b !important;
+        }
+
+            .ballot-review-actions .btn-outline-secondary:hover,
+            .ballot-review-actions .btn-outline-dark:hover,
+            .ballot-review-actions .btn-outline-primary:hover {
+                background-color: #f8fafc !important;
+                border-color: #94a3b8 !important;
+                color: #0f172a !important;
+            }
+
+        .ballot-review-actions .ballot-confirm-note {
+            font-size: 0.88rem !important;
+            line-height: 1.4 !important;
+            color: #475569 !important;
+        }
+    }
+</style>
 
 <section class="sample-ballot-page py-2" aria-labelledby="sample-ballot-title">
     <div class="ballot-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none no-print">
@@ -14,9 +502,12 @@
                 Swipe Deck
             </a>
         </div>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm" onclick="handleBallotExport('print')">
                 Print / Save as PDF
+            </button>
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="handleBallotExport('png')">
+                Save as Image (PNG)
             </button>
         </div>
     </div>
@@ -27,8 +518,7 @@
     }
 
     <div class="ballot-review-layout">
-
-        <article class="sample-ballot-sheet">
+        <article class="sample-ballot-sheet" id="ballotExportArea">
             <div class="ballot-watermark" aria-hidden="true">SAMPLE</div>
 
             <header class="ballot-sheet-header">
@@ -103,13 +593,13 @@
                                             </div>
                                             @if (pick.Platforms.Count > 0)
                                             {
-                                                <div class="ballot-platforms-line">
+                                                <div class="ballot-platforms-line" title="@string.Join(" · ", pick.Platforms)">
                                                     @string.Join(" · ", pick.Platforms)
                                                 </div>
                                             }
                                         </div>
                                     </div>
-                                    <span class="ballot-integrity-note">@pick.IntegrityStatus</span>
+                                    <span class="ballot-integrity-note">@FormatIntegrity(pick.IntegrityStatus)</span>
                                     <form asp-controller="Ballot" asp-action="RemovePick" asp-route-candidateId="@pick.CandidateId"
                                           method="post" class="ballot-pick-actions d-print-none no-print" data-confirm-remove="Unmatch @pick.FullName and free this ballot slot?">
                                         <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Unmatch @pick.FullName and open this ballot slot">
@@ -140,6 +630,7 @@
                 <span>Verify official candidate ballot numbers before voting.</span>
             </footer>
         </article>
+
         <aside class="ballot-review-actions card d-print-none no-print" aria-labelledby="ballot-actions-title">
             <p class="eyebrow mb-1">Ready to vote</p>
             <h2 id="ballot-actions-title" class="h4">Your voice. Your future.</h2>
@@ -164,7 +655,8 @@
                 </form>
                 <a asp-controller="Deck" asp-action="Index" class="btn btn-outline-primary w-100 mt-2">Back to Swipe Deck</a>
             }
-            <button type="button" class="btn btn-outline-secondary w-100 mt-2" onclick="window.print()">Print / Save as PDF</button>
+            <button type="button" class="btn btn-outline-secondary w-100 mt-2" onclick="handleBallotExport('print')">Print / Save as PDF</button>
+            <button type="button" class="btn btn-outline-dark w-100 mt-2" onclick="handleBallotExport('png')">Save as Image (PNG)</button>
             <p class="small text-muted mt-3 mb-0">This is a personal reference sheet, not an official COMELEC ballot.</p>
 
             @if (Model.HasAnyPicks)
@@ -197,37 +689,212 @@
     </div>
 </section>
 
-@section Scripts {
-    <script>
-        document.querySelectorAll("[data-confirm-remove]").forEach(form => {
-            form.addEventListener("submit", event => {
-                const msg = form.getAttribute("data-confirm-remove");
-                if (msg && !window.confirm(msg)) event.preventDefault();
-            });
-        });
-        document.querySelectorAll("[data-confirm-slate]").forEach(form => {
-            form.addEventListener("submit", event => {
-                const msg = form.getAttribute("data-confirm-slate");
-                if (msg && !window.confirm(msg)) event.preventDefault();
-            });
-        });
-        document.querySelectorAll("[data-confirm-revoke]").forEach(form => {
-            form.addEventListener("submit", event => {
-                const msg = form.getAttribute("data-confirm-revoke");
-                if (msg && !window.confirm(msg)) event.preventDefault();
-            });
-        });
+<!-- Export-only sheet -->
+<div class="export-sheet-host" id="ballotExportSheet" aria-hidden="true">
+    <div class="mat-ref-sheet">
+        <div class="mat-ref-watermark">SAMPLE</div>
+        <div class="mat-ref-inner">
+            <div class="mat-ref-header mat-ref-header--teal">
+                <div>
+                    <div class="mat-ref-kicker">MATCH-A-TICIAN &middot; PERSONAL VOTER KODIGO (UNOFFICIAL REFERENCE)</div>
+                    <h1 class="mat-ref-title">@Model.SlateTitle</h1>
+                    <p class="mat-ref-meta">
+                        Prepared for <strong>@Model.VoterName</strong> &middot; Generated @Model.GeneratedAt.ToString("MMM dd, yyyy h:mm tt")
+                    </p>
+                    <span class="mat-ref-status">Saved &middot; @(Model.IsComplete ? "Complete" : "Draft")</span>
+                </div>
+                <div class="mat-ref-serial">
+                    <div class="mat-ref-barcode mat-ref-barcode--light"></div>
+                    <div class="mat-ref-serial-code">@ballotCode</div>
+                </div>
+            </div>
 
-        const copyBtn = document.getElementById("copyShareUrlBtn");
-        const shareInput = document.getElementById("shareUrlInput");
-        if (copyBtn && shareInput && navigator.clipboard) {
-            copyBtn.addEventListener("click", async () => {
-                const url = shareInput.getAttribute("value") || "";
-                await navigator.clipboard.writeText(url);
-                const originalText = copyBtn.textContent;
-                copyBtn.textContent = "Copied!";
-                setTimeout(() => { copyBtn.textContent = originalText; }, 1500);
+            @foreach (var ballotSection in Model.Sections)
+            {
+                var instructionText = ballotSection.MaxAllowed == 1
+                    ? $"Vote for {ballotSection.MaxAllowed}"
+                    : $"Vote for up to {ballotSection.MaxAllowed}";
+                var isSenatorSection = ballotSection.MaxAllowed > 1;
+                <div class="mat-ref-section">
+                    <div class="mat-ref-section-head">
+                        <h2 class="mat-ref-section-title">@ballotSection.Heading (@instructionText)</h2>
+                        <span class="mat-ref-count-pill">@ballotSection.SelectedCount/@ballotSection.MaxAllowed</span>
+                    </div>
+
+                    @foreach (var pick in ballotSection.Picks)
+                    {
+                        <div class="mat-ref-row">
+                            <div class="mat-ref-row-left">
+                                <span class="mat-ref-oval is-filled"></span>
+                                <div>
+                                    <div class="mat-ref-name">@(isSenatorSection ? $"{pick.SlotNumber}. {pick.FullName}" : pick.FullName)</div>
+                                    <div class="mat-ref-party">@pick.Party</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    @for (var i = 0; i < ballotSection.RemainingSlots; i++)
+                    {
+                        var openSlotNumber = ballotSection.Picks.Count + i + 1;
+                        <div class="mat-ref-row">
+                            <div class="mat-ref-row-left">
+                                <span class="mat-ref-oval"></span>
+                                <span class="mat-ref-empty">@openSlotNumber. No selection</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade no-print d-print-none" id="incompleteBallotModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Your sample ballot is not complete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <p class="text-muted mb-2">The following slots are still missing:</p>
+                <ul id="missingSlotsList" class="mb-0"></ul>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                    Go back and pick
+                </button>
+                <button type="button" id="confirmExportAnywayBtn" class="btn btn-primary rounded-pill px-4" onclick="runPendingExport()">
+                    Print anyway
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script>
+        (function () {
+            var pendingExportAction = '';
+
+            function getMissingSlots() {
+                var presCount = @Model.PresidentCount;
+                var presMax = @Model.PresidentMax;
+                var vpCount = @Model.VicePresidentCount;
+                var vpMax = @Model.VicePresidentMax;
+                var senCount = @Model.SenatorCount;
+                var senMax = @Model.SenatorMax;
+
+                var missing = [];
+                if (presCount < presMax) missing.push('President (' + presCount + ' of ' + presMax + ' selected)');
+                if (vpCount < vpMax) missing.push('Vice President (' + vpCount + ' of ' + vpMax + ' selected)');
+                if (senCount < senMax) missing.push('Senators (' + senCount + ' of ' + senMax + ' selected)');
+                return missing;
+            }
+
+            /** @@param {string} mode */
+            function handleBallotExport(mode) {
+                var missing = getMissingSlots();
+                if (missing.length > 0) {
+                    pendingExportAction = mode;
+                    var list = document.getElementById('missingSlotsList');
+                    if (list) {
+                        list.innerHTML = missing.map(function (item) {
+                            return '<li>' + item + '</li>';
+                        }).join('');
+                    }
+                    var confirmBtn = document.getElementById('confirmExportAnywayBtn');
+                    if (confirmBtn) {
+                        confirmBtn.textContent = mode === 'png' ? 'Export anyway' : 'Print anyway';
+                    }
+                    var modalEl = document.getElementById('incompleteBallotModal');
+                    var bs = /** @@type {any} */ (window).bootstrap;
+                    if (modalEl && bs && bs.Modal) {
+                        bs.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                    return;
+                }
+                if (mode === 'png') {
+                    exportBallotAsPng();
+                } else {
+                    window.print();
+                }
+            }
+
+            function runPendingExport() {
+                var modalEl = document.getElementById('incompleteBallotModal');
+                var bs = /** @@type {any} */ (window).bootstrap;
+                if (modalEl && bs && bs.Modal) {
+                    var instance = bs.Modal.getInstance(modalEl);
+                    if (instance) instance.hide();
+                }
+                if (pendingExportAction === 'png') {
+                    exportBallotAsPng();
+                } else if (pendingExportAction === 'print') {
+                    window.print();
+                }
+                pendingExportAction = '';
+            }
+
+            async function exportBallotAsPng() {
+                var host = document.getElementById('ballotExportSheet');
+                var h2c = /** @@type {any} */ (window).html2canvas;
+                if (!host || typeof h2c !== 'function') return;
+
+                host.classList.add('is-capturing');
+                try {
+                    var canvas = await h2c(host, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#ffffff'
+                    });
+                    var link = document.createElement('a');
+                    link.download = 'Match-A-Tician-Sample-Ballot.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } finally {
+                    host.classList.remove('is-capturing');
+                }
+            }
+
+                    // Expose for inline onclick attributes
+                    /** @@type {any} */ (window).handleBallotExport = handleBallotExport;
+                    /** @@type {any} */ (window).runPendingExport = runPendingExport;
+
+            document.querySelectorAll('[data-confirm-remove]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    var msg = form.getAttribute('data-confirm-remove');
+                    if (msg && !window.confirm(msg)) event.preventDefault();
+                });
             });
-        }
+            document.querySelectorAll('[data-confirm-slate]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    var msg = form.getAttribute('data-confirm-slate');
+                    if (msg && !window.confirm(msg)) event.preventDefault();
+                });
+            });
+            document.querySelectorAll('[data-confirm-revoke]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    var msg = form.getAttribute('data-confirm-revoke');
+                    if (msg && !window.confirm(msg)) event.preventDefault();
+                });
+            });
+
+            var copyBtn = document.getElementById('copyShareUrlBtn');
+            var shareInput = document.getElementById('shareUrlInput');
+            if (copyBtn && shareInput && navigator.clipboard) {
+                var btn = copyBtn;
+                var input = shareInput;
+                btn.addEventListener('click', async function () {
+                    var url = input.getAttribute('value') || '';
+                    await navigator.clipboard.writeText(url);
+                    var originalText = btn.textContent;
+                    btn.textContent = 'Copied!';
+                    setTimeout(function () { btn.textContent = originalText; }, 1500);
+                });
+            }
+        })();
     </script>
 }

@@ -819,12 +819,28 @@ h6 {
 }
 
 .profile-avatar {
+    position: relative;
+    overflow: hidden;
     width: 4.85rem;
     height: 4.85rem;
     flex-basis: 4.85rem;
     border-radius: 1.15rem;
     font-size: 1.45rem;
 }
+
+    .profile-avatar img {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+        .profile-avatar img[hidden] {
+            display: none;
+        }
 
 .profile-name {
     margin: 0.15rem 0 0;
@@ -910,14 +926,14 @@ h6 {
     gap: 0.4rem;
 }
 
-.credential-list .credential-item {
-    padding: 0.7rem 0;
-    border-bottom: 1px solid var(--mt-border);
-}
+    .credential-list .credential-item {
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--mt-border);
+    }
 
-.credential-list .credential-item:last-child {
-    border-bottom: 0;
-}
+        .credential-list .credential-item:last-child {
+            border-bottom: 0;
+        }
 
 .credential-meta {
     display: flex;
@@ -937,9 +953,9 @@ h6 {
     font-weight: 750;
 }
 
-.credential-count[hidden] {
-    display: none;
-}
+    .credential-count[hidden] {
+        display: none;
+    }
 
 .promise-date {
     margin-top: 0.45rem;
@@ -1013,10 +1029,10 @@ h6 {
     box-shadow: var(--mt-shadow-soft);
 }
 
-.ballot-review-actions h2,
-.ballot-review-actions p {
-    margin-bottom: 0;
-}
+    .ballot-review-actions h2,
+    .ballot-review-actions p {
+        margin-bottom: 0;
+    }
 
 .slate-status-badge {
     display: inline-flex;
@@ -1029,15 +1045,15 @@ h6 {
     font-weight: 750;
 }
 
-.slate-status-badge.is-draft {
-    color: #4e5e6c;
-    background: var(--mt-surface-muted);
-}
+    .slate-status-badge.is-draft {
+        color: #4e5e6c;
+        background: var(--mt-surface-muted);
+    }
 
-.slate-status-badge.is-complete {
-    color: #064b43;
-    background: #dff3ea;
-}
+    .slate-status-badge.is-complete {
+        color: #064b43;
+        background: #dff3ea;
+    }
 
 .ballot-confirm-note {
     padding: 0.7rem 0.8rem;
@@ -1230,22 +1246,22 @@ h6 {
     margin: 0;
 }
 
-.ballot-pick-actions .btn {
-    min-height: 2.75rem;
-}
+    .ballot-pick-actions .btn {
+        min-height: 2.75rem;
+    }
 
 .ballot-toolbar .btn,
 .ballot-review-actions .btn {
     min-height: 2.75rem;
 }
 
-    .ballot-row:last-child {
-        border-bottom: 0;
-    }
+.ballot-row:last-child {
+    border-bottom: 0;
+}
 
-    .ballot-row.is-empty {
-        background: rgb(245 247 244 / 75%);
-    }
+.ballot-row.is-empty {
+    background: rgb(245 247 244 / 75%);
+}
 
 .ballot-row-main {
     display: flex;
@@ -1409,12 +1425,12 @@ h6 {
     padding: 0.25rem 0 0.15rem;
 }
 
-.directory-heading h1 {
-    color: var(--mt-ink);
-    font-family: "Plus Jakarta Sans", Inter, sans-serif;
-    font-weight: 800;
-    letter-spacing: -0.035em;
-}
+    .directory-heading h1 {
+        color: var(--mt-ink);
+        font-family: "Plus Jakarta Sans", Inter, sans-serif;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+    }
 
 .directory-intro {
     max-width: 52rem;
@@ -1444,10 +1460,10 @@ h6 {
     background: transparent;
 }
 
-.seat-tab.is-active {
-    border-color: var(--mt-teal-hover);
-    background: var(--mt-teal-hover);
-}
+    .seat-tab.is-active {
+        border-color: var(--mt-teal-hover);
+        background: var(--mt-teal-hover);
+    }
 
 .platform-picker {
     margin-top: 0;
@@ -1477,16 +1493,16 @@ h6 {
     gap: 0.55rem;
 }
 
-.candidate-card-footer .ballot-status-pill,
-.candidate-card-footer .candidate-action-message {
-    grid-column: 1 / -1;
-}
+    .candidate-card-footer .ballot-status-pill,
+    .candidate-card-footer .candidate-action-message {
+        grid-column: 1 / -1;
+    }
 
-.candidate-card-footer .btn {
-    min-height: 2.75rem;
-    padding-inline: 0.5rem;
-    white-space: normal;
-}
+    .candidate-card-footer .btn {
+        min-height: 2.75rem;
+        padding-inline: 0.5rem;
+        white-space: normal;
+    }
 
 .results-heading {
     min-width: 0;
@@ -1498,10 +1514,10 @@ h6 {
         align-items: center;
     }
 
-    .discovery-controls > .row {
-        grid-column: 2;
-        grid-row: 1;
-    }
+        .discovery-controls > .row {
+            grid-column: 2;
+            grid-row: 1;
+        }
 
     .seat-tabs {
         grid-column: 1;
@@ -1648,20 +1664,20 @@ h6 {
     color: rgb(255 255 255 / 92%);
 }
 
-.site-navbar .nav-link:hover,
-.site-navbar .nav-link:focus-visible {
-    color: #fff;
-    background: rgb(255 255 255 / 14%);
-}
+    .site-navbar .nav-link:hover,
+    .site-navbar .nav-link:focus-visible {
+        color: #fff;
+        background: rgb(255 255 255 / 14%);
+    }
 
 .nav-toggle {
     border-color: rgb(255 255 255 / 45%);
     background-color: rgb(255 255 255 / 10%);
 }
 
-.nav-toggle .navbar-toggler-icon {
-    filter: invert(1);
-}
+    .nav-toggle .navbar-toggler-icon {
+        filter: invert(1);
+    }
 
 .account-nav {
     border-color: rgb(255 255 255 / 24%);
@@ -1690,11 +1706,11 @@ h6 {
     background: rgb(255 255 255 / 10%);
 }
 
-.site-navbar .account-action:hover {
-    border-color: #fff;
-    color: #fff;
-    background: rgb(255 255 255 / 18%);
-}
+    .site-navbar .account-action:hover {
+        border-color: #fff;
+        color: #fff;
+        background: rgb(255 255 255 / 18%);
+    }
 
 .site-navbar .account-action-primary,
 .site-navbar .account-action-primary:hover {
@@ -1712,10 +1728,10 @@ h6 {
     background: var(--mt-surface);
 }
 
-.seat-tab.is-active {
-    color: #fff;
-    background: var(--mt-teal-hover);
-}
+    .seat-tab.is-active {
+        color: #fff;
+        background: var(--mt-teal-hover);
+    }
 
 .candidate-card {
     position: relative;
@@ -1723,13 +1739,13 @@ h6 {
     border-radius: 1.125rem;
 }
 
-.candidate-card::before {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 0.28rem;
-    background: linear-gradient(90deg, var(--mt-teal-hover), var(--mt-teal));
-    content: "";
-}
+    .candidate-card::before {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 0.28rem;
+        background: linear-gradient(90deg, var(--mt-teal-hover), var(--mt-teal));
+        content: "";
+    }
 
 .candidate-card-top {
     padding-top: 0.2rem;
@@ -1746,9 +1762,9 @@ h6 {
     font-weight: 700;
 }
 
-.ballot-status-pill[hidden] {
-    display: none;
-}
+    .ballot-status-pill[hidden] {
+        display: none;
+    }
 
 .candidate-avatar {
     width: 3.625rem;

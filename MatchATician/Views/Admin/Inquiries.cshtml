@@ -1,61 +1,105 @@
 ﻿@model List<MatchATician.Models.ContactSubmission>
+@using MatchATician.Models
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Inquiries";
     ViewData["AdminTab"] = "inquiries";
+    var currentFilter = ViewBag.StatusFilter as InquiryStatus?;
 }
 
 <div class="card">
     <div class="eyebrow">ContactSubmissions</div>
-    <h1 style="font-size:1.4rem; margin-bottom:14px;">Contact &amp; Correction Requests (@Model.Count)</h1>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 style="font-size:1.4rem; margin:0;">Contact &amp; Correction Requests (@Model.Count)</h1>
 
-    @if (Model.Any())
-    {
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr><th>Created (UTC)</th><th>Category</th><th>Reference</th><th>Sender</th><th>Message</th><th>Source</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var s in Model)
-                    {
-                        <tr>
-                            <td class="xs muted col-nowrap">@s.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                            <td class="col-nowrap">
-                                <span class="badge @(s.Category == "Data Correction Request" ? "badge-warning" : "badge-neutral")">@s.Category</span>
-                            </td>
-                            <td><strong>@(string.IsNullOrWhiteSpace(s.Reference) ? "—" : s.Reference)</strong></td>
-                            <td class="xs">
-                                @if (string.IsNullOrWhiteSpace(s.Name) && string.IsNullOrWhiteSpace(s.Email))
-                                {
-                                    <text>—</text>
-                                }
-                                else
-                                {
-                                    @s.Name
-                                    @if (!string.IsNullOrWhiteSpace(s.Name) && !string.IsNullOrWhiteSpace(s.Email)) { <br /> }
-                                    @s.Email
-                                }
-                            </td>
-                            <td class="small">@s.Message</td>
-                            <td class="xs col-nowrap">
-                                @if (!string.IsNullOrWhiteSpace(s.SourceUrl))
-                                {
-                                    <a href="@s.SourceUrl" target="_blank" rel="noopener noreferrer">Source ↗</a>
-                                }
-                                else
-                                {
-                                    <text>—</text>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
-    {
-        <p class="small muted">No contact or data correction requests submitted yet.</p>
-    }
+        <form id="inquiryFilterForm" method="get" asp-action="Inquiries" class="d-flex align-items-center gap-2">
+            <select name="status"
+                    class="form-select form-select-sm"
+                    onchange="document.getElementById('inquiryFilterForm')?.submit()">
+                <option value="" selected="@(currentFilter == null)">All statuses</option>
+                @foreach (InquiryStatus st in Enum.GetValues(typeof(InquiryStatus)))
+                {
+                    <option value="@st" selected="@(currentFilter == st)">@st</option>
+                }
+            </select>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Created (UTC)</th>
+                    <th>Category</th>
+                    <th>Reference</th>
+                    <th>Sender</th>
+                    <th>Message</th>
+                    <th>Source</th>
+                    <th>Status &amp; Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="xs muted col-nowrap">@item.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="col-nowrap"><span class="badge bg-light text-dark border">@item.Category</span></td>
+                        <td><strong>@(item.Reference ?? "—")</strong></td>
+                        <td>
+                            <div>@(item.Name ?? "Anonymous")</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Email))
+                            {
+                                <div class="xs muted">@item.Email</div>
+                            }
+                        </td>
+                        <td style="max-width:260px;">
+                            <div>@item.Message</div>
+                            @if (!string.IsNullOrWhiteSpace(item.AdminNotes))
+                            {
+                                <div class="xs text-muted mt-1"><strong>Note:</strong> @item.AdminNotes</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.ReviewedBy) && item.ReviewedAtUtc.HasValue)
+                            {
+                                <div class="xs muted">Reviewed by @item.ReviewedBy on @item.ReviewedAtUtc.Value.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(item.SourceUrl))
+                            {
+                                <a href="@item.SourceUrl" target="_blank" rel="noopener noreferrer">Link</a>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td style="min-width:240px;">
+                            <form asp-action="UpdateInquiryStatus" method="post" class="d-flex flex-column gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="hidden" name="filterStatus" value="@currentFilter" />
+                                <select name="status" class="form-select form-select-sm">
+                                    @foreach (InquiryStatus st in Enum.GetValues(typeof(InquiryStatus)))
+                                    {
+                                        <option value="@st" selected="@(item.Status == st)">@st</option>
+                                    }
+                                </select>
+                                <input type="text"
+                                       name="adminNotes"
+                                       value="@item.AdminNotes"
+                                       class="form-control form-control-sm"
+                                       maxlength="500"
+                                       placeholder="Resolution note (optional)" />
+                                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="muted">No contact submissions found.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

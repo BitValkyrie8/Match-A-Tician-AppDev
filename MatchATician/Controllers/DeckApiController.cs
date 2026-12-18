@@ -648,7 +648,7 @@ namespace MatchATician.Controllers
         private static IEnumerable<BallotPickItem> ToBallotPickItems(IEnumerable<SlatePick> picks)
         {
             return picks
-                .Where(p => p.Candidate != null)
+                .Where(p => p.Candidate != null && !p.Candidate.IsDeleted)
                 .GroupBy(p => p.CandidateId)
                 .Select(g => g.First())
                 .Select(p => new BallotPickItem(
@@ -657,7 +657,6 @@ namespace MatchATician.Controllers
                     string.IsNullOrWhiteSpace(p.Candidate.Party) ? "Independent" : p.Candidate.Party,
                     MapToBallotPosition(p.Candidate.Position)));
         }
-
         private HashSet<int> GetPassedIdsFromSession()
         {
             var json = HttpContext.Session.GetString(PassedSessionKey);
