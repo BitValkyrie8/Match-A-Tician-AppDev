@@ -38,12 +38,11 @@
                     <span class="badge badge-warning">PRE-ELECTION (LOCKED)</span>
                 }
             </div>
-            <form asp-action="SetAccountabilityMode" method="post" class="row-form">
-                <input type="hidden" name="active" value="@(Model.ModeActive ? "false" : "true")" />
-                <input type="hidden" name="pos" value="@posValue" />
-                <input type="hidden" name="showAll" value="@showAllValue" />
-                <button type="submit" class="btn btn-primary btn-sm">Set @(Model.ModeActive ? "Pre-Election" : "Active")</button>
-            </form>
+            @* Submits the winners form too, so ticks are saved before the mode changes *@
+            <button type="submit" form="winnersForm"
+                    formaction="@Url.Action("SetAccountabilityMode")"
+                    name="active" value="@(Model.ModeActive ? "false" : "true")"
+                    class="btn btn-primary btn-sm">Set @(Model.ModeActive ? "Pre-Election" : "Active")</button>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
@@ -59,31 +58,55 @@
             </form>
         </div>
 
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead><tr><th>Winner</th><th>Candidate</th><th>Position</th><th>Party</th></tr></thead>
-                <tbody>
-                    @foreach (var c in Model.WinnerRows)
-                    {
-                        <tr>
-                            <td class="col-nowrap">
-                                <form asp-action="SetWinner" method="post" class="row-form">
-                                    <input type="hidden" name="id" value="@c.Id" />
-                                    <input type="hidden" name="pos" value="@posValue" />
-                                    <input type="hidden" name="showAll" value="@showAllValue" />
-                                    <input type="checkbox" class="admin-winner-cb" name="isWinner" value="true"
-                                           checked="@c.IsWinner" data-autosubmit
+        <form id="winnersForm" asp-action="SaveWinners" method="post">
+            <input type="hidden" name="pos" value="@posValue" />
+            <input type="hidden" name="showAll" value="@showAllValue" />
+            @foreach (var c in Model.WinnerRows)
+            {
+                <input type="hidden" name="visibleIds" value="@c.Id" />
+            }
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Winner</th><th>Candidate</th><th>Position</th><th>Party</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.WinnerRows)
+                        {
+                            <tr>
+                                <td class="col-nowrap">
+                                    <input type="checkbox" class="admin-winner-cb" name="winnerIds" value="@c.Id"
+                                           data-pos="@c.Position" checked="@c.IsWinner"
                                            aria-label="Mark @c.FullName as elected winner" />
-                                </form>
-                            </td>
-                            <td class="col-nowrap"><strong>@c.FullName</strong></td>
-                            <td class="col-nowrap">@AdminDisplay.PositionLabel(c.Position)</td>
-                            <td class="muted col-party">@(string.IsNullOrWhiteSpace(c.Party) ? "Independent" : c.Party)</td>
-                        </tr>
+                                </td>
+                                <td class="col-nowrap"><strong>@c.FullName</strong></td>
+                                <td class="col-nowrap">@AdminDisplay.PositionLabel(c.Position)</td>
+                                <td class="muted col-party">@(string.IsNullOrWhiteSpace(c.Party) ? "Independent" : c.Party)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:12px;">
+                <button type="submit" class="btn btn-primary btn-sm">Save Winners</button>
+            </div>
+        </form>
+
+        <script>
+        (() => {
+            const limits = { President: 1, VicePresident: 1, Senator: 12 };
+            document.querySelectorAll('.admin-winner-cb').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const p = cb.dataset.pos;
+                    const n = document.querySelectorAll('.admin-winner-cb[data-pos="' + p + '"]:checked').length;
+                    if (n > limits[p]) {
+                        cb.checked = false;
+                        alert('Max ' + limits[p] + ' ' + p + ' winner(s).');
                     }
-                </tbody>
-            </table>
-        </div>
+                });
+            });
+        })();
+        </script>
     </div>
 
     <div class="card">

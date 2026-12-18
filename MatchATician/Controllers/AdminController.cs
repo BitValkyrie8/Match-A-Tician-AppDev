@@ -59,8 +59,10 @@ namespace MatchATician.Controllers
         private static bool IsHttpUrl(string value) =>
             Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
             (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-
         // ---------- Accountability tab ----------
+        // REPLACE everything in AdminController.cs from this comment down to (but NOT including)
+        // the "// ---------- Inquiries tab ----------" comment with this code.
+        // SavePromiseStatus is unchanged but included so nothing is lost.
 
         // GET: /Admin/Accountability?pos=&showAll=&open=
         [HttpGet]
@@ -102,11 +104,64 @@ namespace MatchATician.Controllers
             });
         }
 
-        // POST: /Admin/SetAccountabilityMode
+        // Applies ticked winners (only for rows shown on the page) and enforces limits.
+        // Returns an error message, or null if OK. Caller must SaveChanges.
+        private async Task<string?> ApplyWinnersAsync(int[]? winnerIds, int[]? visibleIds)
+        {
+            if (visibleIds == null || visibleIds.Length == 0) return null;
+
+            var win = (winnerIds ?? Array.Empty<int>()).ToHashSet();
+            var vis = visibleIds.ToHashSet();
+            var all = await _context.Candidates.Where(c => !c.IsDeleted).ToListAsync();
+
+            foreach (var c in all.Where(c => vis.Contains(c.Id)))
+                c.IsWinner = win.Contains(c.Id);
+
+            foreach (var g in all.Where(c => c.IsWinner).GroupBy(c => c.Position))
+            {
+                int max = g.Key == Position.Senator ? 12 : 1;
+                if (g.Count() > max)
+                {
+                    _context.ChangeTracker.Clear(); // discard the changes
+                    return $"Max {max} winner(s) allowed for {AdminDisplay.PositionLabel(g.Key)}.";
+                }
+            }
+
+            RecordAudit("SaveWinners", "Candidate", null,
+                $"Winners saved: {all.Count(c => c.IsWinner)} total");
+            return null;
+        }
+
+        // POST: /Admin/SaveWinners
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SetAccountabilityMode(bool active, string? pos, bool showAll)
+        public async Task<IActionResult> SaveWinners(int[]? winnerIds, int[]? visibleIds, string? pos, bool showAll)
         {
+            var err = await ApplyWinnersAsync(winnerIds, visibleIds);
+            if (err != null)
+            {
+                Toast(err, "danger");
+                return RedirectToAction(nameof(Accountability), new { pos, showAll });
+            }
+
+            await _context.SaveChangesAsync();
+            Toast("Winners saved.");
+            return RedirectToAction(nameof(Accountability), new { pos, showAll });
+        }
+
+        // POST: /Admin/SetAccountabilityMode  (also saves the ticked winners)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetAccountabilityMode(
+            bool active, string? pos, bool showAll, int[]? winnerIds, int[]? visibleIds)
+        {
+            var err = await ApplyWinnersAsync(winnerIds, visibleIds);
+            if (err != null)
+            {
+                Toast(err, "danger");
+                return RedirectToAction(nameof(Accountability), new { pos, showAll });
+            }
+
             var setting = await _context.SystemSettings.FirstOrDefaultAsync(s => s.Key == "AccountabilityMode");
             if (setting == null)
             {
@@ -119,30 +174,11 @@ namespace MatchATician.Controllers
                 $"Accountability Mode set to {(active ? "ACTIVE" : "PRE-ELECTION")}");
             await _context.SaveChangesAsync();
 
-            TempData["Toast"] = "Accountability mode updated.";
-            TempData["ToastKind"] = "success";
+            Toast("Accountability mode updated.");
             return RedirectToAction(nameof(Accountability), new { pos, showAll });
         }
 
-        // POST: /Admin/SetWinner
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SetWinner(int id, bool isWinner, string? pos, bool showAll)
-        {
-            var candidate = await _context.Candidates.FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
-            if (candidate == null) return NotFound();
-
-            candidate.IsWinner = isWinner;
-            RecordAudit(isWinner ? "MarkWinner" : "UnmarkWinner", "Candidate", candidate.Id.ToString(),
-                (isWinner ? "Marked elected winner: " : "Unmarked winner: ") + candidate.FullName);
-            await _context.SaveChangesAsync();
-
-            TempData["Toast"] = $"Updated winner status for {candidate.FullName}.";
-            TempData["ToastKind"] = "";
-            return RedirectToAction(nameof(Accountability), new { pos, showAll });
-        }
-
-        // POST: /Admin/SavePromiseStatus
+        // POST: /Admin/SavePromiseStatus  (unchanged)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SavePromiseStatus(
@@ -204,7 +240,6 @@ namespace MatchATician.Controllers
             TempData["ToastKind"] = "success";
             return RedirectToAction(nameof(Accountability), new { pos, showAll, open = promise.CandidateId });
         }
-
         // ---------- Inquiries tab ----------
 
         // GET: /Admin/Inquiries
