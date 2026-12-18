@@ -1,21 +1,45 @@
-﻿@model MatchATician.Models.LoginViewModel
+@model MatchATician.Models.LoginViewModel
 @{
     ViewData["Title"] = "Sign in";
 }
-<h2>Sign in to Match-A-Tician</h2>
-<div asp-validation-summary="All" class="text-danger"></div>
-<form asp-action="Login" method="post">
-    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-    <div>
-        <label asp-for="Email"></label>
-        <input asp-for="Email" autocomplete="username" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+
+<section class="mat-auth-page" aria-labelledby="sign-in-title">
+    <div class="mat-auth-layout">
+        <aside class="mat-auth-intro">
+            <p class="mat-auth-kicker">NON-PARTISAN VOTER GUIDE</p>
+            <h1>Good to have you back.</h1>
+            <p>Sign in to save your sample ballot and pick up where your candidate research left off.</p>
+            <div class="mat-auth-note">
+                <span class="mat-auth-note-mark" aria-hidden="true">&#10003;</span>
+                <span>Your choices stay yours. Compare sourced information and decide at your own pace.</span>
+            </div>
+        </aside>
+
+        <div class="mat-auth-card">
+            <div class="mat-auth-brand" aria-label="Match-A-Tician">
+                <span class="mat-brand-check" aria-hidden="true">&#10003;</span>
+                <span>Match-A-Tician</span>
+            </div>
+            <p class="mat-auth-eyebrow">VOTER ACCOUNT</p>
+            <h2 id="sign-in-title">Sign in</h2>
+            <p class="mat-auth-description">Use your email or username to continue.</p>
+
+            <div asp-validation-summary="All" class="mat-auth-validation text-danger" role="alert"></div>
+            <form asp-action="Login" method="post" class="mat-auth-form">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                <div class="mat-auth-field">
+                    <label asp-for="Email" class="form-label">Email or username</label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mat-auth-field">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            </form>
+            <p class="mat-auth-switch">New to Match-A-Tician? <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">Create an account</a></p>
+        </div>
     </div>
-    <div>
-        <label asp-for="Password"></label>
-        <input asp-for="Password" autocomplete="current-password" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-    <button type="submit">Sign in</button>
-</form>
-<p><a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">Create an account</a></p>
+</section>

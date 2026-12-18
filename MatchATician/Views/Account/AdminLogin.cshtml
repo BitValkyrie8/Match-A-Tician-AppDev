@@ -1,17 +1,49 @@
-﻿@model MatchATician.Models.LoginViewModel
+@model MatchATician.Models.LoginViewModel
 @{
     ViewData["Title"] = "Staff sign in";
 }
-<h2>Staff sign in</h2>
-<div asp-validation-summary="All" class="text-danger"></div>
-<form asp-action="AdminLogin" method="post">
-    <div>
-        <label asp-for="Email"></label>
-        <input asp-for="Email" />
+
+<section class="mat-auth-page mat-staff-auth" aria-labelledby="staff-sign-in-title">
+    <div class="mat-auth-layout">
+        <aside class="mat-auth-intro">
+            <p class="mat-auth-kicker">MATCH-A-TICIAN STAFF</p>
+            <h1>Welcome to the staff console.</h1>
+            <p>Manage candidate records and keep the public voter guide accurate and up to date.</p>
+            <div class="mat-auth-note">
+                <span class="mat-auth-note-mark" aria-hidden="true">&#10003;</span>
+                <span>Staff access is reserved for authorized project administrators.</span>
+            </div>
+        </aside>
+
+        <div class="mat-auth-card">
+            <div class="mat-auth-brand" aria-label="Match-A-Tician">
+                <span class="mat-brand-check" aria-hidden="true">&#10003;</span>
+                <span>Match-A-Tician</span>
+            </div>
+
+            <p class="mat-auth-eyebrow">ADMINISTRATOR ACCESS</p>
+            <h2 id="staff-sign-in-title">Staff sign in</h2>
+            <p class="mat-auth-description">Enter the administrator email and password for this app.</p>
+
+            <div asp-validation-summary="All" class="mat-auth-validation text-danger" role="alert"></div>
+
+            <form asp-action="AdminLogin" method="post" class="mat-auth-form">
+                <div class="mat-auth-field">
+                    <label asp-for="Email" class="form-label">Admin email</label>
+                    <input asp-for="Email" type="email" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mat-auth-field">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Sign in to Staff Console</button>
+            </form>
+
+            <p class="mat-auth-switch">
+                <a asp-controller="Home" asp-action="Index">Return to Match-A-Tician</a>
+            </p>
+        </div>
     </div>
-    <div>
-        <label asp-for="Password"></label>
-        <input asp-for="Password" />
-    </div>
-    <button type="submit">Sign in to Staff Console</button>
-</form>
+</section>

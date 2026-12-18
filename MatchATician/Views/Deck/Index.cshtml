@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Swipe Deck";
     var mock = (bool)(ViewData["Mock"] ?? false);
     var ballotUrl = Url.Action("Index", "Ballot");
@@ -94,7 +94,7 @@
                     <span class="deck-circle-label">Pass</span>
                 </div>
                 <div class="deck-circle-wrap">
-                    <button type="button" class="deck-circle-match" id="deckMatchBtn" disabled title="Match (Right Arrow)" aria-label="Match">♥</button>
+                    <button type="button" class="deck-circle-match" id="deckMatchBtn" disabled title="Match (Right Arrow)" aria-label="Match"><svg class="deck-match-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09A5.98 5.98 0 0 1 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" /></svg></button>
                     <span class="deck-circle-label">Match</span>
                 </div>
                 <div class="deck-circle-wrap">
@@ -183,3 +183,4 @@
 @section Scripts {
     <script src="~/js/deck.js" asp-append-version="true"></script>
 }
+

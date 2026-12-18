@@ -12,9 +12,9 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/home-dashboard.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/print.css" media="print" asp-append-version="true" />
-
     @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/design-refresh.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/print.css" media="print" asp-append-version="true" />
 </head>
 <body class="mat-shell-body"
       data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "false")"
@@ -46,7 +46,7 @@
                     <a class="mat-nav-item mat-nav-ballot @(curController == "Ballot" ? "is-active" : "")"
                        asp-controller="Ballot" asp-action="Index">
                         <span>My Ballot</span>
-                        <span class="mat-nav-count" id="navBallotCount">@(ViewBag.BallotCount ?? 0)</span>
+                        <span class="mat-nav-count" id="navBallotCount">@await Component.InvokeAsync("BallotCount")</span>
                     </a>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
@@ -101,6 +101,7 @@
                     <a asp-controller="Home" asp-action="Cookies">Cookies</a>
                     <a asp-controller="Home" asp-action="Methodology">Methodology</a>
                     <a asp-controller="Home" asp-action="Contact">Contact</a>
+                    <a asp-controller="Home" asp-action="Team">Team</a>
                 </div>
             </div>
 
