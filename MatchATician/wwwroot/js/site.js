@@ -62,6 +62,27 @@ document.addEventListener("click", (event) => {
         }
     }
 
+    function resolveCandidatePhotoUrl(profile) {
+        const directUrl =
+            profile?.photoUrl ??
+            profile?.PhotoUrl ??
+            profile?.imageUrl ??
+            profile?.ImageUrl ??
+            profile?.avatarUrl ??
+            profile?.AvatarUrl;
+        const safeDirect = safeWebUrl(directUrl);
+        if (safeDirect) return safeDirect;
+
+        if (profile?.id !== undefined && profile?.id !== null) {
+            const matchingButton = document.querySelector(`[data-profile-id="${CSS.escape(String(profile.id))}"]`);
+            const cardImg = matchingButton?.closest("[data-candidate-card]")?.querySelector("img");
+            const safeCardSrc = safeWebUrl(cardImg?.currentSrc || cardImg?.getAttribute("src"));
+            if (safeCardSrc) return safeCardSrc;
+        }
+
+        return null;
+    }
+
     function appendText(parent, tagName, className, text) {
         const element = document.createElement(tagName);
         if (className) element.className = className;
@@ -141,11 +162,15 @@ document.addEventListener("click", (event) => {
         avatar.className = "profile-avatar candidate-avatar";
         avatar.setAttribute("aria-hidden", "true");
         const fallbackInitials = appendText(avatar, "span", "", initials(profile.name));
-        const photoUrl = safeWebUrl(profile.photoUrl);
+        const photoUrl = resolveCandidatePhotoUrl(profile);
         if (photoUrl) {
             const image = document.createElement("img");
             image.alt = `${profile.name || "Candidate"} portrait`;
             image.hidden = true;
+            image.style.width = "100%";
+            image.style.height = "100%";
+            image.style.objectFit = "cover";
+            image.style.display = "block";
             image.addEventListener("load", () => {
                 image.hidden = false;
                 fallbackInitials.hidden = true;
