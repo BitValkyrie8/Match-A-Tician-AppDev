@@ -608,35 +608,33 @@ html,
 .swipe-card {
     background: #0F5F7A !important;
     background-image: none !important;
-}
-/* text-readability scrim at the bottom of the card, now a solid panel */
-.swipe-card-overlay {
-    background: rgba(8, 22, 34, .88) !important;
-    background-image: none !important;
-}
 
-.deck-progress-fill {
-    background: #08788B !important;
-    background-image: none !important;
-}
-
-.deck-ballot-cta,
-.deck-ballot-cta:hover {
-    background: #08788B !important;
-    background-image: none !important;
-}
-
-    .deck-ballot-cta:hover {
-        background: #075569 !important;
+    .swipe-card-overlay {
+        background: transparent !important;
+        background-image: none !important;
     }
 
-/* 8. Other leftover gradients */
-.discovery-hero-card,
-.mat-section-soft {
-    background: #FFFFFF !important;
-    background-image: none !important;
-}
+    .deck-progress-fill {
+        background: #08788B !important;
+        background-image: none !important;
+    }
 
-.mat-section-soft {
-    background: #F4F5F1 !important;
-}
+    .deck-ballot-cta,
+    .deck-ballot-cta:hover {
+        background: #08788B !important;
+        background-image: none !important;
+    }
+
+        .deck-ballot-cta:hover {
+            background: #075569 !important;
+        }
+    /* 8. Other leftover gradients */
+    .discovery-hero-card,
+    .mat-section-soft {
+        background: #FFFFFF !important;
+        background-image: none !important;
+    }
+
+    .mat-section-soft {
+        background: #F4F5F1 !important;
+    }
