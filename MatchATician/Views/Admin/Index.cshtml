@@ -73,9 +73,15 @@
                         <td class="col-nowrap">
                             <div style="display:flex; gap:6px;">
                                 <a class="btn btn-outline btn-sm" asp-action="EditCandidate" asp-route-id="@c.Id">Edit</a>
-                                <button type="button" class="btn btn-danger-outline btn-sm admin-del-btn"
-                                        data-name="@c.FullName"
-                                        data-url="@Url.Action("DeleteCandidate", "Admin", new { id = c.Id, q = Model.Q, pos = Model.Pos, page = Model.Page })">Delete</button>
+                                <form asp-action="DeleteCandidate" method="post" style="margin:0; display:inline;"
+                                      onsubmit="return confirm('Delete @c.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <input type="hidden" name="q" value="@Model.Q" />
+                                    <input type="hidden" name="pos" value="@Model.Pos" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -118,6 +124,7 @@
             Valid positions: <code>President</code>, <code>VicePresident</code>, <code>Senator</code>.
         </p>
         <form asp-action="BulkImportCandidates" method="post" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            @Html.AntiForgeryToken()
             <input type="file" name="importFile" accept=".csv,.json" class="input" style="flex:1 1 240px;" required />
             <button type="submit" class="btn btn-primary btn-sm">Upload &amp; Validate</button>
         </form>

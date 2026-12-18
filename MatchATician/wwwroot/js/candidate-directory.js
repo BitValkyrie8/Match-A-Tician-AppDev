@@ -56,6 +56,7 @@
 
     function safeUrl(value) {
         if (!value) return null;
+        if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(value)) return value;
         try {
             const url = new URL(value, window.location.origin);
             return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;

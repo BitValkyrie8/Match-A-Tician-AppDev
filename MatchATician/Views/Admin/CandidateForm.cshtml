@@ -71,7 +71,15 @@
                 <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--bg);">
                     <div id="edPhotoPreviewHost">
                         <span class="avatar-photo-wrap avatar-lg">
-                            @if (photo.Length > 0) { <img src="@photo" alt="" /> } else { @AdminDisplay.Initials(nameForAvatar) }
+                            @if (photo.Length > 0)
+                            {
+                                <img src="@photo" alt="" />
+                            }
+                            else
+                            {
+
+                                @AdminDisplay.Initials(nameForAvatar)
+                            }
                         </span>
                     </div>
                     <div style="flex:1 1 240px; display:flex; flex-direction:column; gap:8px;">
@@ -218,15 +226,30 @@
                                 <span class="badge @badge">@PromiseDisplay.Label(pr.Status)</span>
                             </div>
                             <div class="xs muted" style="margin-top:4px;">
-                                @if (!string.IsNullOrWhiteSpace(pr.SourceUrl)) { <a href="@pr.SourceUrl" target="_blank" rel="noopener noreferrer">Source ↗</a> } else { <text>No source URL</text> }
-                                @if (pr.StatusDate != null) { <text> · Updated @pr.StatusDate.Value.ToString("yyyy-MM-dd")</text> }
+                                @if (!string.IsNullOrWhiteSpace(pr.SourceUrl))
+                                {
+                                    <a href="@pr.SourceUrl" target="_blank" rel="noopener noreferrer">Source ↗</a>
+                                }
+                                else
+                                {
+
+                                    <text>No source URL</text>
+                                }
+                                @if (pr.StatusDate != null)
+                                {
+                                    <text> · Updated @pr.StatusDate.Value.ToString("yyyy-MM-dd")</text>
+                                }
                             </div>
                         </div>
                         <div style="display:flex; gap:6px; flex-shrink:0;">
                             <a class="btn btn-outline btn-sm" asp-action="EditCandidate" asp-route-id="@Model.Id" asp-route-tab="promises" asp-route-editPromise="@pr.Id">Edit</a>
-                            <button type="button" class="btn btn-danger-outline btn-sm del-prom-btn"
-                                    data-name="@Model.FullName" data-text="@pr.Description"
-                                    data-url="@Url.Action("DeletePromise", "Admin", new { id = Model.Id, promiseId = pr.Id })">Delete</button>
+                            <form method="post" asp-action="DeletePromise" style="margin:0;"
+                                  onsubmit="return confirm('Delete this promise?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="promiseId" value="@pr.Id" />
+                                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                            </form>
                         </div>
                     </div>
                 }
@@ -250,3 +273,105 @@
         }
     }
 </div>
+
+<script>
+    (() => {
+        const dataEl = document.getElementById('matTagData');
+        const input = document.getElementById('edTagComboInput');
+        const menu = document.getElementById('edTagComboMenu');
+        const chipsHost = document.getElementById('edSelectedTagsHost');
+        const hiddenHost = document.getElementById('edTagHidden');
+        const wrap = document.getElementById('edTagComboWrap');
+        if (!dataEl || !input || !menu || !chipsHost || !hiddenHost) return;
+
+        const data = JSON.parse(dataEl.textContent || '{}');
+        const allTags = Array.isArray(data.tags) ? data.tags : [];
+        const selected = new Set(Array.isArray(data.selected) ? data.selected : []);
+
+        function renderChips() {
+            chipsHost.innerHTML = '';
+            hiddenHost.innerHTML = '';
+            selected.forEach(id => {
+                const tag = allTags.find(t => t.id === id);
+                if (!tag) return;
+
+                const chip = document.createElement('span');
+                chip.className = 'badge badge-neutral';
+                chip.style.cssText = 'display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; font-size:0.82rem; font-weight:600; background:#eef4f5; border:1px solid #d5e2e4; color:#0f2428;';
+                chip.textContent = tag.name;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = '×';
+                btn.setAttribute('aria-label', 'Remove ' + tag.name);
+                btn.style.cssText = 'border:0; background:transparent; cursor:pointer; font-weight:700; color:#4f6469; padding:0; line-height:1;';
+                btn.onclick = () => {
+                    selected.delete(id);
+                    renderChips();
+                    renderMenu(input.value);
+                };
+
+                chip.appendChild(btn);
+                chipsHost.appendChild(chip);
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'SelectedPlatformIds';
+                hidden.value = id;
+                hiddenHost.appendChild(hidden);
+            });
+        }
+
+        function renderMenu(filter) {
+            const q = (filter || '').trim().toLowerCase();
+            const matches = allTags.filter(t => !selected.has(t.id) && (!q || t.name.toLowerCase().includes(q)));
+            menu.innerHTML = '';
+
+            if (matches.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'xs muted';
+                empty.style.padding = '8px 12px';
+                empty.textContent = 'No matching tags';
+                menu.appendChild(empty);
+                return;
+            }
+
+            matches.forEach(tag => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.style.cssText = 'width:100%; display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border:0; background:#fff; text-align:left; cursor:pointer; font-size:0.9rem;';
+                row.innerHTML = `<span>${tag.name}</span><span style="color:#0b6872; font-weight:700; font-size:0.82rem;">+ Add</span>`;
+                row.onmouseenter = () => row.style.background = '#f2f7f8';
+                row.onmouseleave = () => row.style.background = '#fff';
+                row.onclick = () => {
+                    selected.add(tag.id);
+                    input.value = '';
+                    renderChips();
+                    renderMenu('');
+                    input.focus();
+                };
+                menu.appendChild(row);
+            });
+        }
+
+        input.addEventListener('focus', () => {
+            renderMenu(input.value);
+            menu.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        });
+
+        input.addEventListener('input', () => {
+            renderMenu(input.value);
+            menu.hidden = false;
+        });
+
+        document.addEventListener('click', (e) => {
+            if (wrap && !wrap.contains(e.target)) {
+                menu.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        renderChips();
+    })();
+</script>

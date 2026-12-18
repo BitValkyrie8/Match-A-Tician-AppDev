@@ -307,17 +307,6 @@ else
                     </div>
                     <div class="mat-preview-slot">
                         <span>@(Model.SelectedPresidentName ?? "No selection yet")</span>
-                        <a asp-controller="Candidates" asp-action="Directory" asp-route-position="President">Pick &rarr;</a>
-                    </div>
-                </div>
-
-                <div class="mat-preview-row-group">
-                    <div class="mat-preview-label-row">
-                        <span>PRESIDENT</span>
-                        <span>@Model.PresidentCount/1</span>
-                    </div>
-                    <div class="mat-preview-slot">
-                        <span>@(Model.SelectedPresidentName ?? "No selection yet")</span>
                         <a asp-controller="Deck" asp-action="Index" asp-route-position="President">Pick &rarr;</a>
                     </div>
                 </div>

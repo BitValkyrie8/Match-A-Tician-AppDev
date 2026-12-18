@@ -491,6 +491,145 @@ namespace MatchATician.Controllers
             return RedirectToAction(nameof(EditCandidate), new { id = existing.Id, tab = "details" });
         }
 
+        // POST: /Admin/AddPromise
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddPromise(int id, string? text, string? sourceUrl)
+        {
+            var candidate = await _context.Candidates.FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
+            if (candidate == null) return NotFound();
+
+            var desc = (text ?? string.Empty).Trim();
+            var url = (sourceUrl ?? string.Empty).Trim();
+
+            if (desc.Length == 0)
+            {
+                Toast("Promise text is required.", "danger");
+                return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises" });
+            }
+
+            if (url.Length > 0 && !IsHttpUrl(url))
+            {
+                Toast("Source URL must be a valid http:// or https:// URL.", "danger");
+                return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises" });
+            }
+
+            var promise = new Promise
+            {
+                CandidateId = id,
+                Description = desc,
+                SourceUrl = url.Length == 0 ? null : url,
+                Status = PromiseStatus.Pending
+            };
+
+            _context.Promises.Add(promise);
+            await _context.SaveChangesAsync();
+
+            RecordAudit("AddPromise", "Promise", promise.Id.ToString(),
+                $"Added promise for {candidate.FullName}: \"{desc}\"");
+            await _context.SaveChangesAsync();
+
+            Toast("Promise added.");
+            return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises" });
+        }
+
+        // POST: /Admin/EditPromise
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditPromise(int id, int promiseId, string? text, string? sourceUrl)
+        {
+            var promise = await _context.Promises
+                .Include(p => p.Candidate)
+                .FirstOrDefaultAsync(p => p.Id == promiseId && p.CandidateId == id && !p.IsDeleted);
+            if (promise == null) return NotFound();
+
+            var desc = (text ?? string.Empty).Trim();
+            var url = (sourceUrl ?? string.Empty).Trim();
+
+            if (desc.Length == 0)
+            {
+                Toast("Promise text is required.", "danger");
+                return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises", editPromise = promiseId });
+            }
+
+            if (url.Length > 0 && !IsHttpUrl(url))
+            {
+                Toast("Source URL must be a valid http:// or https:// URL.", "danger");
+                return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises", editPromise = promiseId });
+            }
+
+            promise.Description = desc;
+            promise.SourceUrl = url.Length == 0 ? null : url;
+
+            RecordAudit("EditPromise", "Promise", promise.Id.ToString(),
+                $"Edited promise for {promise.Candidate.FullName}: \"{desc}\"");
+            await _context.SaveChangesAsync();
+
+            Toast("Promise updated.");
+            return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises" });
+        }
+
+        // POST: /Admin/DeletePromise
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeletePromise(int id, int promiseId)
+        {
+            var promise = await _context.Promises
+                .Include(p => p.Candidate)
+                .FirstOrDefaultAsync(p => p.Id == promiseId && p.CandidateId == id && !p.IsDeleted);
+            if (promise == null) return NotFound();
+
+            promise.IsDeleted = true;
+            RecordAudit("DeletePromise", "Promise", promise.Id.ToString(),
+                $"Deleted promise for {promise.Candidate.FullName}: \"{promise.Description}\"");
+            await _context.SaveChangesAsync();
+
+            Toast("Promise deleted.", "danger");
+            return RedirectToAction(nameof(EditCandidate), new { id, tab = "promises" });
+        }
+
+        // POST: /Admin/SaveIntegrity
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveIntegrity(
+            int id, string? status, string? sourceUrl, DateTime? verifiedOn, string? notes)
+        {
+            var candidate = await _context.Candidates.FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
+            if (candidate == null) return NotFound();
+
+            var normStatus = AdminDisplay.NormalizeIntegrity(status);
+            var url = (sourceUrl ?? string.Empty).Trim();
+            var cleanNotes = (notes ?? string.Empty).Trim();
+            var today = DateTime.Now.Date;
+            var needsSrc = normStatus != AdminDisplay.NotReviewed;
+
+            if (needsSrc)
+            {
+                if (url.Length == 0 || !IsHttpUrl(url))
+                {
+                    Toast("A valid http:// or https:// Source URL is required for this integrity status.", "danger");
+                    return RedirectToAction(nameof(EditCandidate), new { id, tab = "integrity" });
+                }
+                if (verifiedOn == null || verifiedOn.Value.Date > today)
+                {
+                    Toast("Verified on date is required and cannot be in the future.", "danger");
+                    return RedirectToAction(nameof(EditCandidate), new { id, tab = "integrity" });
+                }
+            }
+
+            candidate.IntegrityStatus = normStatus;
+            candidate.IntegritySourceUrl = needsSrc ? url : null;
+            candidate.VerifiedOn = needsSrc ? verifiedOn?.Date : null;
+            candidate.IntegrityNotes = cleanNotes.Length == 0 ? null : cleanNotes;
+
+            RecordAudit("SaveIntegrity", "Candidate", candidate.Id.ToString(),
+                $"Updated integrity for {candidate.FullName} → {AdminDisplay.IntegrityLabel(normStatus)}");
+            await _context.SaveChangesAsync();
+
+            Toast("Saved integrity record.");
+            return RedirectToAction(nameof(EditCandidate), new { id, tab = "integrity" });
+        }
+
         // POST: /Admin/ToggleDeleteCandidate/5
         [HttpPost]
         [ValidateAntiForgeryToken]
