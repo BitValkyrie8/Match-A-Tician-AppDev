@@ -38,7 +38,8 @@ namespace MatchATician.Controllers
         // Feeds the sidebar badges (Inquiries count, Audit Log "New")
         public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
-            ViewBag.InquiryCount = await _context.ContactSubmissions.CountAsync();
+            ViewBag.InquiryCount = await _context.ContactSubmissions
+            .CountAsync(s => s.Status == InquiryStatus.New || s.Status == InquiryStatus.InReview);
 
             var latestId = await _context.AuditLogs.MaxAsync(a => (int?)a.Id) ?? 0;
             var hasSeen = int.TryParse(Request.Cookies[AuditSeenCookie], out var seenId);
@@ -242,14 +243,57 @@ namespace MatchATician.Controllers
         }
         // ---------- Inquiries tab ----------
 
-        // GET: /Admin/Inquiries
+        // ---------- Inquiries tab ----------
+
+        // GET: /Admin/Inquiries?status=
         [HttpGet]
-        public async Task<IActionResult> Inquiries()
+        public async Task<IActionResult> Inquiries(InquiryStatus? status = null)
         {
-            var items = await _context.ContactSubmissions.AsNoTracking()
-                .OrderByDescending(s => s.CreatedAtUtc)
+            var query = _context.ContactSubmissions.AsNoTracking().AsQueryable();
+            if (status.HasValue)
+            {
+                query = query.Where(s => s.Status == status.Value);
+            }
+
+            ViewBag.StatusFilter = status;
+            var items = await query
+                .OrderBy(s => s.Status == InquiryStatus.Addressed || s.Status == InquiryStatus.Dismissed ? 1 : 0)
+                .ThenByDescending(s => s.CreatedAtUtc)
                 .ToListAsync();
+
             return View(items);
+        }
+
+        // POST: /Admin/UpdateInquiryStatus
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateInquiryStatus(
+            int id, InquiryStatus status, string? adminNotes, InquiryStatus? filterStatus)
+        {
+            var item = await _context.ContactSubmissions.FirstOrDefaultAsync(s => s.Id == id);
+            if (item == null) return NotFound();
+
+            var oldStatus = item.Status;
+            var cleanNotes = string.IsNullOrWhiteSpace(adminNotes) ? null : adminNotes.Trim();
+            if (cleanNotes != null && cleanNotes.Length > 500)
+                cleanNotes = cleanNotes[..500];
+
+            item.Status = status;
+            item.AdminNotes = cleanNotes;
+            item.ReviewedBy = User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin";
+            item.ReviewedAtUtc = DateTime.UtcNow;
+
+            RecordAudit(
+                "UpdateInquiryStatus",
+                "ContactSubmission",
+                item.Id.ToString(),
+                $"Inquiry #{item.Id} ({item.Category}): {oldStatus} → {status}" +
+                (cleanNotes != null ? $" | Note: {cleanNotes}" : string.Empty));
+
+            await _context.SaveChangesAsync();
+
+            Toast($"Inquiry #{item.Id} marked as {status}.");
+            return RedirectToAction(nameof(Inquiries), new { status = filterStatus });
         }
 
         // ---------- Audit Log tab ----------

@@ -171,6 +171,9 @@
     <h1 class="contact-title">Contact &amp; Correction Request</h1>
     <p class="contact-subtitle">
         Have a question about our methodology or spotted an outdated record? Send us a note with an official source link.
+        <span class="d-block mt-1 small text-muted">
+            Submission limit: <strong>@(ViewBag.SubmissionsUsed ?? 0) / @(ViewBag.SubmissionsLimit ?? 5)</strong> used in the last 24 hours.
+        </span>
     </p>
     <hr class="contact-divider" />
 
@@ -180,6 +183,8 @@
             @TempData["ContactSuccess"]
         </div>
     }
+
+    <div asp-validation-summary="ModelOnly" class="contact-validation mb-3"></div>
 
     <div class="contact-card">
         <form asp-controller="Home" asp-action="Contact" method="post" novalidate>
