@@ -11,5 +11,7 @@ namespace MatchATician.Models
 
         // Navigation property back to the join table
         public ICollection<CandidatePlatform> CandidatePlatforms { get; set; } = new List<CandidatePlatform>();
+
+        public bool IsDeleted { get; set; }
     }
 }

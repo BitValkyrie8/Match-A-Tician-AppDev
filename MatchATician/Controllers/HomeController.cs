@@ -100,19 +100,6 @@ namespace MatchATician.Controllers
             return View();
         }
 
-        [HttpGet]
-        public IActionResult Contact()
-        {
-            var model = new ContactRequestViewModel();
-
-            if (User.Identity?.IsAuthenticated == true)
-            {
-                model.Name = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name;
-                model.Email = User.FindFirstValue(ClaimTypes.Email);
-            }
-
-            return View(model);
-        }
 
         [HttpGet]
         public IActionResult Team()
@@ -122,18 +109,27 @@ namespace MatchATician.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Contact(ContactRequestViewModel model)
+        public async Task<IActionResult> Contact(ContactRequestViewModel model)
         {
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            // TODO: Save correction/inquiry to database or send email notification
+            _db.ContactSubmissions.Add(new ContactSubmission
+            {
+                Category = string.IsNullOrWhiteSpace(model.Category) ? "General" : model.Category,
+                Reference = model.Reference,
+                Name = model.Name,
+                Email = model.Email,
+                Message = model.Message ?? string.Empty,
+                SourceUrl = model.SourceUrl
+            });
+            await _db.SaveChangesAsync();
+
             TempData["ContactSuccess"] = "Your message or correction request has been received. Thank you for helping keep Match-A-Tician accurate.";
             return RedirectToAction(nameof(Contact));
         }
-
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

@@ -19,5 +19,8 @@ namespace MatchATician.Models
         public string? EvidenceUrl { get; set; }
 
         public DateTime? StatusDate { get; set; }
+        public bool IsDeleted { get; set; }
+
+        public ICollection<PromiseHistory> History { get; set; } = new List<PromiseHistory>();
     }
 }

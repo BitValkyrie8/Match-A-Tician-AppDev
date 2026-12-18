@@ -1,0 +1,31 @@
+﻿@model List<MatchATician.Models.AuditLog>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Audit Log";
+    ViewData["AdminTab"] = "audit";
+}
+
+<div class="card">
+    <div class="eyebrow">System History</div>
+    <h1 style="font-size:1.4rem; margin-bottom:14px;">Audit Log</h1>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Timestamp (UTC)</th><th>Actor</th><th>Action</th></tr></thead>
+            <tbody>
+                @foreach (var log in Model)
+                {
+                    <tr>
+                        <td class="xs muted col-nowrap">@log.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="col-nowrap"><strong>@log.AdminEmail</strong></td>
+                        <td>@(string.IsNullOrWhiteSpace(log.Details) ? log.Action : log.Details)</td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="3" class="muted">No admin actions logged yet.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

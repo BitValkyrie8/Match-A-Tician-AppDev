@@ -1,0 +1,231 @@
+﻿@model MatchATician.Models.AdminAccountabilityViewModel
+@using MatchATician.Models
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Accountability Controls";
+    ViewData["AdminTab"] = "accountability";
+
+    var trackerError = TempData["TrackerError"] as string ?? "";
+    int errPid = 0;
+    string errMsg = "";
+    var sep = trackerError.IndexOf('|');
+    if (sep > 0)
+    {
+        int.TryParse(trackerError.Substring(0, sep), out errPid);
+        errMsg = trackerError.Substring(sep + 1);
+    }
+
+    var today = Model.Today.ToString("yyyy-MM-dd");
+    var showAllValue = Model.ShowAll ? "true" : "false";
+    var posValue = Model.Pos ?? "";
+}
+
+<div style="display:flex; flex-direction:column; gap:18px;">
+
+    <div class="card">
+        <div class="eyebrow">Post-Election Controls</div>
+        <h1 style="font-size:1.4rem; margin-bottom:14px;">Accountability Controls</h1>
+
+        <div class="alert alert-neutral" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+                <strong>Post-Election Accountability Mode:</strong>
+                @if (Model.ModeActive)
+                {
+                    <span class="badge badge-success">ACTIVE</span>
+                }
+                else
+                {
+                    <span class="badge badge-warning">PRE-ELECTION (LOCKED)</span>
+                }
+            </div>
+            <form asp-action="SetAccountabilityMode" method="post" class="row-form">
+                <input type="hidden" name="active" value="@(Model.ModeActive ? "false" : "true")" />
+                <input type="hidden" name="pos" value="@posValue" />
+                <input type="hidden" name="showAll" value="@showAllValue" />
+                <button type="submit" class="btn btn-primary btn-sm">Set @(Model.ModeActive ? "Pre-Election" : "Active")</button>
+            </form>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+            <h2 style="font-size:1.05rem;">Elected Officials (Winners)</h2>
+            <form method="get" asp-action="Accountability" class="row-form">
+                <input type="hidden" name="showAll" value="@showAllValue" />
+                <select class="select" name="pos" data-autosubmit style="width:auto; min-width:165px;" aria-label="Filter winners by position">
+                    <option value="">All positions</option>
+                    <option value="President" selected="@(Model.Pos == "President")">President</option>
+                    <option value="VicePresident" selected="@(Model.Pos == "VicePresident")">Vice President</option>
+                    <option value="Senator" selected="@(Model.Pos == "Senator")">Senator</option>
+                </select>
+            </form>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Winner</th><th>Candidate</th><th>Position</th><th>Party</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.WinnerRows)
+                    {
+                        <tr>
+                            <td class="col-nowrap">
+                                <form asp-action="SetWinner" method="post" class="row-form">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <input type="hidden" name="pos" value="@posValue" />
+                                    <input type="hidden" name="showAll" value="@showAllValue" />
+                                    <input type="checkbox" class="admin-winner-cb" name="isWinner" value="true"
+                                           checked="@c.IsWinner" data-autosubmit
+                                           aria-label="Mark @c.FullName as elected winner" />
+                                </form>
+                            </td>
+                            <td class="col-nowrap"><strong>@c.FullName</strong></td>
+                            <td class="col-nowrap">@AdminDisplay.PositionLabel(c.Position)</td>
+                            <td class="muted col-party">@(string.IsNullOrWhiteSpace(c.Party) ? "Independent" : c.Party)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+            <div>
+                <div class="eyebrow">Promise Status Tracker</div>
+                <h2 style="font-size:1.25rem;">Verify Official Milestones</h2>
+            </div>
+            <form method="get" asp-action="Accountability" class="row-form">
+                <input type="hidden" name="pos" value="@posValue" />
+                <label class="filter-check-row">
+                    <input type="checkbox" name="showAll" value="true" checked="@Model.ShowAll" data-autosubmit />
+                    <span>Show all candidates</span>
+                </label>
+            </form>
+        </div>
+
+        @if (!Model.Tracker.Any())
+        {
+            <div class="alert alert-neutral" style="margin-bottom:0;">No candidates marked as winners yet. Mark winners above to track their promises.</div>
+        }
+
+        @foreach (var cand in Model.Tracker)
+        {
+            var promises = cand.Promises.Where(p => !p.IsDeleted).OrderBy(p => p.Id).ToList();
+            var fulfilled = promises.Count(p => p.Status == PromiseStatus.Fulfilled);
+            var isOpen = Model.OpenCandidateId == cand.Id || promises.Any(p => p.Id == errPid);
+
+            <details class="promise-tracker-cand" open="@isOpen">
+                <summary>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <span>@cand.FullName</span>
+                        <span class="badge badge-neutral">@AdminDisplay.PositionLabel(cand.Position)</span>
+                        @if (Model.ShowAll)
+                        {
+                            <span class="badge @(cand.IsWinner ? "badge-success" : "badge-warning")">@(cand.IsWinner ? "Winner" : "Non-winner")</span>
+                        }
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span class="xs" style="font-weight:700; color:var(--primary);">@fulfilled of @promises.Count fulfilled</span>
+                        <span class="xs muted" aria-hidden="true" data-arrow>@(isOpen ? "▲" : "▼")</span>
+                    </div>
+                </summary>
+
+                <div class="promise-tracker-body">
+                    @if (!promises.Any())
+                    {
+                        <p class="small muted">No promises recorded for this candidate yet. Add promises in the candidate's Edit → Promises tab.</p>
+                    }
+
+                    @foreach (var pr in promises)
+                    {
+                        var history = pr.History.OrderByDescending(h => h.ChangedAtUtc).ToList();
+
+                        <form asp-action="SavePromiseStatus" method="post" class="promise-tracker-row pt-form">
+                            <input type="hidden" name="promiseId" value="@pr.Id" />
+                            <input type="hidden" name="pos" value="@posValue" />
+                            <input type="hidden" name="showAll" value="@showAllValue" />
+
+                            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px;">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-weight:600; font-size:0.93rem;">@pr.Description</div>
+                                    <div class="xs muted" style="margin-top:2px;">
+                                        @if (!string.IsNullOrWhiteSpace(pr.SourceUrl))
+                                        {
+                                            <a href="@pr.SourceUrl" target="_blank" rel="noopener noreferrer">Source URL ↗</a>
+                                        }
+                                        else
+                                        {
+                                            <text>No source URL recorded</text>
+                                        }
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-link pt-history-btn" style="padding:2px 6px; font-size:0.82rem;"
+                                        data-pid="@pr.Id" data-cand="@cand.FullName" data-text="@pr.Description">History (@history.Count)</button>
+                            </div>
+
+                            <div class="promise-tracker-grid">
+                                <div class="field" style="margin-bottom:0;">
+                                    <label class="xs" for="ptStatus-@pr.Id">Status</label>
+                                    <select class="select pt-status-sel" id="ptStatus-@pr.Id" name="status">
+                                        @foreach (var st in Enum.GetValues<PromiseStatus>())
+                                        {
+                                            <option value="@st" selected="@(pr.Status == st)">@PromiseDisplay.Label(st)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label class="xs" for="ptEv-@pr.Id">Evidence URL</label>
+                                    <input class="input pt-ev-input" type="url" id="ptEv-@pr.Id" name="evidenceUrl"
+                                           placeholder="https://..." value="@pr.EvidenceUrl" />
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label class="xs" for="ptDate-@pr.Id">Status date</label>
+                                    <input class="input pt-date-input" type="date" id="ptDate-@pr.Id" name="statusDate"
+                                           max="@today" value="@(pr.StatusDate?.ToString("yyyy-MM-dd"))" />
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </div>
+
+                            <div class="xs pt-err" style="color:var(--danger); font-weight:600; margin-top:8px;" role="alert"
+                                 hidden="@(errPid != pr.Id)">@(errPid == pr.Id ? errMsg : "")</div>
+                        </form>
+
+                        <template id="hist-@pr.Id">
+                            @if (history.Any())
+                            {
+                                <div class="table-wrap">
+                                    <table class="data-table">
+                                        <thead><tr><th>When</th><th>Admin</th><th>Change</th><th>Status Date</th><th>Evidence</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var h in history)
+                                            {
+                                                <tr>
+                                                    <td class="xs muted col-nowrap">@h.ChangedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                                    <td class="xs col-nowrap"><strong>@h.AdminEmail</strong></td>
+                                                    <td class="xs col-nowrap">@PromiseDisplay.Label(h.OldStatus) → <strong>@PromiseDisplay.Label(h.NewStatus)</strong></td>
+                                                    <td class="xs muted col-nowrap">@(h.StatusDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                                    <td class="xs">
+                                                        @if (!string.IsNullOrWhiteSpace(h.EvidenceUrl))
+                                                        {
+                                                            <a href="@h.EvidenceUrl" target="_blank" rel="noopener noreferrer">Link ↗</a>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="muted">—</span>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="small muted">No status changes recorded yet for this promise. Current status: <strong>@PromiseDisplay.Label(pr.Status)</strong>.</p>
+                            }
+                        </template>
+                    }
+                </div>
+            </details>
+        }
+    </div>
+</div>
