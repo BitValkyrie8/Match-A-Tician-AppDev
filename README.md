@@ -40,10 +40,10 @@ Voters often face candidate platform claims scattered across websites and social
 
 | Team Member | GitHub Handle | Primary Role | Key Contributions |
 | :--- | :--- | :--- | :--- |
-| **[Student Name 1]** | `@mkyleashley` | Backend Developer / Database Lead | Domain entities, `ApplicationDbContext`, migrations, `SeedData`, accountability backend, bulk import & `AuditLog`, account deletion |
-| **[Student Name 2]** | `@BitValkyrie8` | Scrum Master / Backend Developer | Solution & CI setup, `BallotRulesService` + xUnit tests, `/api/deck` & `/api/ballot` endpoints, shareable ballot tokens, repo management |
-| **[Student Name 3]** | `@hannahmaeva` | Frontend Developer / QA Tester | Identity & responsive Bootstrap 5 layout, candidate directory, `_CandidateCard` & `_ProfileModal`, ballot review, Admin forms, QA |
-| **[Student Name 4]** | `@ihhyaKin` | Frontend Developer / Documentation | Pointer Events swipe deck (`deck.js`), live slot counters & 409 replace modal, `/Ballot/Sample` & `print.css`, final documentation |
+| Madera, Kyle Ashley B. | `@mkyleashley` | Backend Developer / Database Lead | Domain entities, `ApplicationDbContext`, migrations, `SeedData`, accountability backend, bulk import & `AuditLog`, account deletion |
+| Coniendo, Ryza Claire J. | `@BitValkyrie8` | Scrum Master / Backend Developer | Solution & CI setup, `BallotRulesService` + xUnit tests, `/api/deck` & `/api/ballot` endpoints, shareable ballot tokens, repo management |
+| Alberto, Hannah Mae V. | `@hannahmaeva` | Frontend Developer / QA Tester | Identity & responsive Bootstrap 5 layout, candidate directory, `_CandidateCard` & `_ProfileModal`, ballot review, Admin forms, QA |
+| Rosalda, Yoshua Zedekiah V. | `@ihhyaKin` | Frontend Developer / Documentation | Pointer Events swipe deck (`deck.js`), live slot counters & 409 replace modal, `/Ballot/Sample` & `print.css`, final documentation |
 
 ---
 
@@ -165,11 +165,17 @@ MatchATician.Tests/
 
 ## Screenshots
 
-> *Add 3–4 screenshots from your running app into `docs/screenshots/` and link them below before your final submission:*
-> - `docs/screenshots/home-dashboard.png` — Home Dashboard & Navigation
-> - `docs/screenshots/swipe-deck.png` — Swipe Deck & Profile Modal
-> - `docs/screenshots/sample-ballot.png` — Printable Sample Ballot (`print.css`)
-> - `docs/screenshots/accountability.png` — Accountability Dashboard / Admin CRUD
+### Home Dashboard & Navigation
+![Home Dashboard & Navigation](docs/screenshots/home-dashboard.png)
+
+### Swipe Deck & Profile Modal
+![Swipe Deck & Profile Modal](docs/screenshots/swipe-deck.png)
+
+### Printable Sample Ballot (`print.css`)
+![Printable Sample Ballot](docs/screenshots/sample-ballot.png)
+
+### Accountability Dashboard / Admin CRUD
+![Accountability Dashboard / Admin CRUD](docs/screenshots/accountability.png)
 
 ---
 
@@ -222,6 +228,6 @@ dotnet test ./MatchATician.Tests/MatchATician.Tests.csproj
 
 ## Git Workflow & Project Status
 
-- **Repository:** `BitValkyrie8/Match-A-Tician-AppDev`
+- **Repository:** `https://github.com/BitValkyrie8/Match-A-Tician-AppDev.git`
 - **Branching:** `main` (stable), `develop` (integration), and short-lived feature/fix branches merged via reviewed Pull Requests (`#47`–`#66`). Merged head branches were deleted after merge to keep the branch list clean while preserving full commit history and reviews in **Closed Pull Requests** and **Insights → Network**.
 - **Project Board Status:** **Match-A-Tician — Build (MA–MG)** — **100% Done** (`MA` 6/6, `MB` 5/5, `MC` 5/5, `MD` 5/5, `ME` 4/4, `MF` 3/3, `MG` 3/3).
