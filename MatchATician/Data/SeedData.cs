@@ -5,6 +5,8 @@ namespace MatchATician.Data
 {
     public static class SeedData
     {
+        private const string CandidatesSeededKey = "Seed:CandidatesV1Completed";
+
         public static async Task SeedAsync(IServiceProvider services)
         {
             using var scope = services.CreateScope();
@@ -54,8 +56,27 @@ namespace MatchATician.Data
                 await context.SaveChangesAsync();
             }
 
-            // 2. Seed sample candidates by stable name, filling missing records on repeat runs.
+            // 2. Seed sample candidates once so admin/DB deletions are not re-inserted on restart.
             {
+                var alreadySeeded = await context.SystemSettings
+                    .AnyAsync(s => s.Key == CandidatesSeededKey && s.Value == "true");
+
+                var hasAnyCandidates = await context.Candidates.AnyAsync();
+                if (alreadySeeded || hasAnyCandidates)
+                {
+                    if (!alreadySeeded && hasAnyCandidates)
+                    {
+                        context.SystemSettings.Add(new SystemSetting
+                        {
+                            Key = CandidatesSeededKey,
+                            Value = "true"
+                        });
+                        await context.SaveChangesAsync();
+                    }
+
+                    return;
+                }
+
                 var tagMap = await context.Platforms.ToDictionaryAsync(p => p.Name);
 
                 List<CandidatePlatform> MapTags(params string[] names) =>
@@ -65,7 +86,7 @@ namespace MatchATician.Data
 
                 var candidates = new List<Candidate>
                 {
-                    // --- PRESIDENTS (3) ---
+                    // --- PRESIDENTS (5) ---
                     new Candidate
                     {
                         FullName = "Maria Santos",
@@ -115,7 +136,6 @@ namespace MatchATician.Data
                         IntegrityStatus = "NotYetReviewed",
                         CandidatePlatforms = MapTags("Agriculture", "Disaster Preparedness", "Food Security", "Healthcare")
                     },
-
                     new Candidate { FullName = "Noah Reyes", Position = Position.President, Party = "Civic Coalition", PhotoUrl = "", Bio = "Public administrator focused on accountable local services, resilient infrastructure, and practical economic opportunity for regional communities.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Anti-Corruption", "Economy", "Infrastructure", "Jobs and Labor") },
                     new Candidate { FullName = "Leila Fernandez", Position = Position.President, Party = "Partido Progresibo", PhotoUrl = "", Bio = "Community health advocate prioritizing accessible primary care, inclusive education, and climate-ready public services.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Education", "Environment", "Healthcare", "Social Welfare") },
 
@@ -164,7 +184,6 @@ namespace MatchATician.Data
                         VerifiedOn = new DateTime(2026, 11, 26),
                         CandidatePlatforms = MapTags("Anti-Corruption", "Digital Governance", "Foreign Policy", "Justice Reform")
                     },
-
                     new Candidate { FullName = "Maya Santiago", Position = Position.VicePresident, Party = "Green Alliance", PhotoUrl = "", Bio = "Former provincial executive advocating disaster-ready communities, stronger public schools, and accessible rural health services.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Disaster Preparedness", "Education", "Healthcare", "Social Welfare") },
                     new Candidate { FullName = "Emilio Cruz", Position = Position.VicePresident, Party = "Civic Coalition", PhotoUrl = "", Bio = "Former public finance official focused on transparent procurement, small business growth, and modern digital government.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Anti-Corruption", "Digital Governance", "Economy", "MSME") },
 
@@ -367,9 +386,7 @@ namespace MatchATician.Data
                     new Candidate { FullName = "Francisco Uy", Position = Position.Senator, Party = "Partido Progresibo", PhotoUrl = "", Bio = "Transport planner promoting reliable public transit, safer streets, and lower-emission city mobility.", IntegrityStatus = "NotYetReviewed", CandidatePlatforms = MapTags("Environment", "Infrastructure", "Transportation") }
                 };
 
-                var existingCandidateNames = await context.Candidates.Select(candidate => candidate.FullName).ToListAsync();
-                context.Candidates.AddRange(candidates.Where(candidate =>
-                    !existingCandidateNames.Contains(candidate.FullName, StringComparer.OrdinalIgnoreCase)));
+                context.Candidates.AddRange(candidates);
                 await context.SaveChangesAsync();
 
                 // Prototype dossier examples used by the profile modal.
@@ -384,19 +401,13 @@ namespace MatchATician.Data
                 };
 
                 var credentialCandidateNames = credentialSeeds.Select(seed => seed.Candidate).Distinct().ToArray();
-                    var credentialCandidateIds = await context.Candidates
+                var credentialCandidateIds = await context.Candidates
                     .Where(candidate => credentialCandidateNames.Contains(candidate.FullName))
                     .ToDictionaryAsync(candidate => candidate.FullName, candidate => candidate.Id);
-                var candidateIds = credentialCandidateIds.Values.ToArray();
-                var existingCredentialKeys = await context.Credentials
-                    .Where(credential => candidateIds.Contains(credential.CandidateId))
-                    .Select(credential => new { credential.CandidateId, credential.Title })
-                    .ToListAsync();
 
                 foreach (var seed in credentialSeeds)
                 {
-                    if (!credentialCandidateIds.TryGetValue(seed.Candidate, out var candidateId) ||
-                        existingCredentialKeys.Any(existing => existing.CandidateId == candidateId && existing.Title == seed.Title))
+                    if (!credentialCandidateIds.TryGetValue(seed.Candidate, out var candidateId))
                     {
                         continue;
                     }
@@ -428,6 +439,12 @@ namespace MatchATician.Data
                     promise.EvidenceUrl ??= metadata.Evidence;
                     promise.StatusDate ??= metadata.StatusDate;
                 }
+
+                context.SystemSettings.Add(new SystemSetting
+                {
+                    Key = CandidatesSeededKey,
+                    Value = "true"
+                });
 
                 await context.SaveChangesAsync();
             }

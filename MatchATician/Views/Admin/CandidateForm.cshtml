@@ -67,27 +67,26 @@
             </div>
 
             <div class="field">
-                <label for="edPhotoUrl">Candidate Photo</label>
+                <label for="edPhotoFile">Candidate Photo</label>
                 <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--bg);">
                     <div id="edPhotoPreviewHost">
-                        <span class="avatar-photo-wrap avatar-lg">
+                        <span class="avatar-photo-wrap avatar-lg" style="display:inline-flex; align-items:center; justify-content:center; @(photo.Length > 0 ? "" : "background:#f3f4f6 !important; color:#1f1f1f;")">
                             @if (photo.Length > 0)
                             {
                                 <img src="@photo" alt="" />
                             }
                             else
                             {
-
-                                @AdminDisplay.Initials(nameForAvatar)
+                                <svg viewBox="0 0 24 24" fill="currentColor" style="width:36px; height:36px;" aria-hidden="true">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12c0 2.17.7 4.19 1.88 5.82A9.95 9.95 0 0 1 12 13c3.31 0 6.24 1.61 8.12 4.82A9.94 9.94 0 0 0 22 12c0-5.52-4.48-10-10-10zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" />
+                                </svg>
                             }
                         </span>
                     </div>
                     <div style="flex:1 1 240px; display:flex; flex-direction:column; gap:8px;">
-                        <input class="input" type="url" id="edPhotoUrl" name="photoUrlInput" placeholder="https://... (or upload below)"
-                               value="@(photoIsData ? "" : photo)" />
                         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                             <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
-                                Or upload photo (JPG, PNG, WEBP, max 2 MB)
+                                Upload photo (JPG, PNG, WEBP, max 2 MB)
                                 <input type="file" id="edPhotoFile" name="photoFile" accept="image/jpeg,image/png,image/webp" hidden />
                             </label>
                             <button type="button" class="btn btn-danger-outline btn-sm" id="edRemovePhotoBtn">Remove photo</button>
